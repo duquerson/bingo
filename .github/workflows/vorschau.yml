@@ -1,5 +1,5 @@
 # Vorschau je Pull Request (Issue #21, docs/betrieb.md): Datenbankänderungen in die Testdatenbank,
-# dann die App als Vorschau unter https://pr-<nummer>-bingo.<konto>.workers.dev. Die echte App bleibt unberührt.
+# dann die App als Vorschau unter https://pr-<nummer>-bingo.scpisteundprosecco.workers.dev. Die echte App bleibt unberührt.
 name: Vorschau
 
 on:

@@ -8,7 +8,7 @@ Wo Bingo im Internet läuft, wie Änderungen dorthin kommen und was Sebastian im
 |---|---|---|
 | Internet-Adresse `scpisteundprosecco.de` | gekauft bei INWX (Rechnung jährlich), verwaltet bei Cloudflare (Nameserver) | – |
 | App, echt | Cloudflare, Worker `bingo` | https://bingo.scpisteundprosecco.de |
-| App, Vorschau je Pull Request | Cloudflare, Worker `bingo` | `https://pr-<nummer>-bingo.<konto>.workers.dev` (`<konto>`: siehe „Einrichten“, Schritt A5) |
+| App, Vorschau je Pull Request | Cloudflare, Worker `bingo` | `https://pr-<nummer>-bingo.scpisteundprosecco.workers.dev` |
 | Datenbank, echt | Supabase, Projekt `bingo` in der Organisation `SCPP`, Region Frankfurt | – |
 | Datenbank, Test | Supabase, Projekt `bingo-test` in der Organisation `SCPP Test`, Region Frankfurt | – |
 | Prüfungen | GitHub, `.github/workflows/pruefungen.yml` | bei jedem Pull Request und auf `main` |
@@ -50,8 +50,8 @@ Die Bezeichnungen der Knöpfe sind die vom Dezember 2026; die Dienste ändern si
 2. „Domain hinzufügen“ (bzw. „Onboard a domain“): `scpisteundprosecco.de`, Tarif „Free“. Am Ende zeigt Cloudflare zwei Nameserver (Namen wie `xyz.ns.cloudflare.com`).
 3. Bei INWX: unter „Domains“ die Adresse wählen, „Nameserver“ auf „Externe Nameserver“ stellen und die beiden von Cloudflare eintragen. Ist bei INWX DNSSEC eingeschaltet, vorher ausschalten.
 4. Warten, bis Cloudflare per Mail meldet, dass die Adresse aktiv ist (Minuten bis 24 Stunden).
-5. Links „Workers & Pages“ öffnen. Fragt Cloudflare nach einer „workers.dev subdomain“, einen Namen wählen, z. B. `scpp`. Das ist `<konto>` in der Vorschau-Adresse.
-6. „Erstellen“ → „Worker“ → „Hello World“ → Name `bingo` → „Bereitstellen“. (Die Vorschau braucht einen vorhandenen Worker; die erste Veröffentlichung ersetzt „Hello World“ durch Bingo. Bis dahin zeigt `bingo.<konto>.workers.dev` „Hello World“; danach ist diese Adresse aus.) Auf der Übersicht von „Workers & Pages“ steht rechts die **Account ID**: kopieren.
+5. Links „Workers & Pages“ öffnen. Fragt Cloudflare nach einer „workers.dev subdomain“, einen Namen ohne Personennamen wählen; sonst steht rechts unter „Subdomain“ ein vorgeschlagener, der sich dort ändern lässt. Gewählt: `scpisteundprosecco` (03.12.2026).
+6. „Erstellen“ → „Worker“ → „Hello World“ → Name `bingo` → „Bereitstellen“. (Die Vorschau braucht einen vorhandenen Worker; die erste Veröffentlichung ersetzt „Hello World“ durch Bingo. Bis dahin zeigt `bingo.scpisteundprosecco.workers.dev` „Hello World“; danach ist diese Adresse aus.) Auf der Übersicht von „Workers & Pages“ steht rechts die **Account ID**: kopieren.
 7. **Token für Vorschauen:** Oben rechts aufs Profil → „Profil“ → „API-Token“ → „Token erstellen“ → ganz unten „Benutzerdefiniertes Token erstellen“. Name `bingo-vorschau`. Berechtigung: „Konto“ → „Workers-Skripte“ → „Bearbeiten“. Kontoressourcen: das eigene Konto. Keine Zonen. „Weiter zur Übersicht“ → „Token erstellen“ → den Token kopieren; er wird nur einmal angezeigt.
 8. **Token fürs Veröffentlichen:** wieder „Token erstellen“ → Vorlage „Cloudflare Workers bearbeiten“. Name `bingo-veroeffentlichen`. Bei „Kontoressourcen“ das eigene Konto, bei „Zonenressourcen“ „Bestimmte Zone“ → `scpisteundprosecco.de`. Unter „Berechtigungen“ eine Zeile ergänzen: „Zone“ → „DNS“ → „Bearbeiten“ (damit Cloudflare die Unteradresse `bingo` selbst anlegen kann). „Weiter zur Übersicht“ → „Token erstellen“ → kopieren.
 

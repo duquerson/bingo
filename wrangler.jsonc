@@ -11,7 +11,7 @@
   },
   // Im Betrieb nur unter der eigenen Adresse, nicht zusätzlich unter workers.dev.
   "workers_dev": false,
-  // Vorschauen je Pull Request bekommen eigene Adressen unter workers.dev (pr-<nummer>-bingo.<konto>.workers.dev).
+  // Vorschauen je Pull Request bekommen eigene Adressen unter workers.dev (pr-<nummer>-bingo.scpisteundprosecco.workers.dev).
   "preview_urls": true,
   "routes": [{ "pattern": "bingo.scpisteundprosecco.de", "custom_domain": true }]
 }
