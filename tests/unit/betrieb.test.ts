@@ -52,6 +52,10 @@ describe('Vorschau je Pull Request', () => {
     expect(withoutComments(preview())).not.toMatch(/wrangler deploy|command: deploy/);
   });
 
+  it('bestätigt die Übertragung in die Testdatenbank selbst, weil auf GitHub niemand nachgefragt werden kann', () => {
+    expect(withoutComments(preview())).toContain('supabase db push --yes --remote=');
+  });
+
   it('läuft nicht für Pull Requests aus fremden Kopien des Repos', () => {
     expect(withoutComments(preview())).toContain('github.event.pull_request.head.repo.full_name == github.repository');
   });
@@ -76,6 +80,19 @@ describe('Veröffentlichen nach dem Übernehmen in main', () => {
 
   it('bringt Datenbankänderungen in die echte Datenbank, bevor die App veröffentlicht wird', () => {
     expect(positionOf(publish(), 'supabase db push')).toBeLessThan(positionOf(publish(), 'command: deploy'));
+  });
+
+  it('bestätigt die Übertragung in die echte Datenbank selbst, weil auf GitHub niemand nachgefragt werden kann', () => {
+    expect(withoutComments(publish())).toContain('supabase db push --yes --remote=');
+  });
+
+  it('veröffentlicht keinen älteren Stand, wenn main inzwischen weiter ist', () => {
+    const text = withoutComments(publish());
+    expect(positionOf(publish(), 'git ls-remote origin refs/heads/main')).toBeLessThan(positionOf(publish(), 'supabase db push'));
+    expect(text).toContain('if: steps.current.outputs.latest == \'true\'');
+    // Jeder Schritt nach der Prüfung, der etwas ändert, hängt an ihrem Ergebnis.
+    const guarded = text.split('steps.current.outputs.latest').length - 1;
+    expect(guarded, 'Datenbank, Bauen und Veröffentlichen sind an die Prüfung gebunden').toBeGreaterThanOrEqual(3);
   });
 
   it('veröffentlicht nie zwei Fassungen gleichzeitig', () => {
