@@ -1,3 +1,4 @@
+import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -8,6 +9,11 @@ export default tseslint.config(
   { ignores: ['dist', 'playwright-report', 'test-results', 'supabase'] },
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },
+  },
+  // Unterdrückungen nur mit Begründung (CONTRIBUTING.md, Abschnitt 2): `// eslint-disable-line regel -- warum`.
+  comments.recommended,
+  {
+    rules: { '@eslint-community/eslint-comments/require-description': 'error' },
   },
   {
     files: ['**/*.{ts,tsx}'],

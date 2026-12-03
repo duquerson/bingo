@@ -26,7 +26,7 @@ jobs:
       - name: Linter
         run: npm run lint
       - name: Lokale Supabase starten
-        run: npx supabase start
+        run: npm run db:start
       - name: Vitest (inkl. Zugriffsregeln)
         run: npm test
       - name: WebKit für Playwright

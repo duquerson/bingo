@@ -55,3 +55,13 @@ Technische Entscheidungen der KI, begründet. Mengen und Grenzen der Dienste sin
 Übernommen aus `sebivtt/dpv-participant-management`, verschlankt: Zusammenarbeit mit Sebastian, „Ein Ort je Angabe“, Issues nach Vorlage (`issue-anlegen`), Klärung mit `grill-me` und Label `geklärt`, Szenarien vor Tests, ein Issue = ein Pull Request mit verständlicher Beschreibung, eine unabhängige Prüfung, die Sperren (kein Push auf `main`, kein Übernehmen durch die KI) und die Vorschau.
 
 Bewusst weggelassen: Phasen und Steuerungssession (stattdessen der Meilenstein „Skiurlaub 2027“), Rechtematrix-Kennungen (stattdessen Tests je Zugriffsregel), Zielbild-Pflicht, Leistungstest, externes Review, die Prüfung „PR-Angaben“.
+
+## 2026-12-03 Technisches Grundgerüst (#1)
+
+Technische Entscheidungen der KI beim Grundgerüst, ergänzend zu 2026-12-03, „Technik“.
+
+1. **TypeScript 6 statt 7:** Der Linter (typescript-eslint) unterstützt TypeScript 7 noch nicht. Wechsel, sobald er es tut.
+2. **Service Worker von Hand** (`public/sw.js`) statt eines Zusatzpakets: Für „installierbar“ reichen wenige Zeilen. Den Zwischenspeicher für das Arbeiten ohne Netz plant #11; ob dafür ein Paket sinnvoll ist, entscheidet sich dort.
+3. **Symbole aus einer Vorlage:** `public/icon.svg` ist die einzige Zeichnung; die PNG-Größen erzeugt `npm run icons` mit dem WebKit aus Playwright, ohne zusätzliches Grafikpaket.
+4. **Prüfung der Zugriffsregeln** über einen Test, der in der lokalen Datenbank jede Tabelle im Schema `public` ohne eingeschaltete Row Level Security meldet. `public` ist das Schema, das die Datenbank-Schnittstelle der App erreicht. Views prüft der Test nicht; wer eine View anlegt, regelt ihre Rechte im selben Pull Request.
+5. **Lokale Supabase ohne Nebendienste** (`npm run db:start`): Verwaltungsoberfläche, Bildverkleinerung, Edge Functions, Protokolle und Mail-Postfach bleiben aus, damit Start und Prüfungen schneller laufen. Ein Issue, das einen davon braucht, schaltet ihn zu.

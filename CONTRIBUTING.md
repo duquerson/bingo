@@ -12,7 +12,7 @@ Diese Regeln gelten für jede Änderung, egal ob von Menschen oder KI. Schlanke 
 
 - **Kommentare erklären das Warum, nicht das Was.** (Review)
 - **Jede exportierte Funktion und Komponente hat einen Doc-Kommentar:** ein Satz, was sie tut, dazu nicht offensichtliche Regeln oder Grenzfälle. (Review)
-- Funktionen bleiben überschaubar; kein auskommentierter Code; kein `console.log` im App-Code; Fehler gezielt behandeln, nie still verschlucken. (automatisch per Linter, sobald es Code gibt; sonst Review)
+- Funktionen bleiben überschaubar; kein auskommentierter Code; kein `console.log` im App-Code; Fehler gezielt behandeln, nie still verschlucken. (automatisch per Linter: Funktionslänge, `console.log`, leere `catch`-Blöcke; auskommentierter Code und das Behandeln von Fehlern: Review)
 - TypeScript im strengen Modus; `any` und Unterdrückungen nur mit Begründung im Kommentar. (automatisch)
 
 ## 3. Korrektheit und Tests
