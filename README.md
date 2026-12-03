@@ -21,6 +21,8 @@ Freiwillig: Ausprobieren geht ab #2 einfacher über die Vorschau-Links auf dem i
 
 **Einmalig vorbereiten**
 
+Voraussetzung: [Homebrew](https://brew.sh/) und [Docker Desktop](https://www.docker.com/products/docker-desktop/) sind installiert.
+
 1. Docker Desktop öffnen (Programme-Ordner) und warten, bis oben in der Menüleiste der Wal ruhig steht. Die lokale Datenbank läuft in Docker.
 2. Node.js installieren (das Werkzeug, mit dem die App gebaut wird). Danach erscheinen einige Zeilen und am Ende wieder die Eingabezeile:
    ```bash

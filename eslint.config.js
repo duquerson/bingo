@@ -18,7 +18,7 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
-    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    languageOptions: { globals: globals.node },
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -30,6 +30,8 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.{ts,tsx}'],
+    // Die App läuft im Browser; Node-Globale wie `process` gibt es dort nicht.
+    languageOptions: { globals: globals.browser },
     rules: { 'no-console': 'error' },
   },
   {
