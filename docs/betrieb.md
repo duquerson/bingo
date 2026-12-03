@@ -1,0 +1,104 @@
+# Betrieb
+
+Wo Bingo im Internet läuft, wie Änderungen dorthin kommen und was Sebastian im Betrieb tun muss. Eingerichtet mit #21; warum so: `docs/entscheidungen.md`, Eintrag „Betrieb (#2, #21)“.
+
+## Wo was läuft
+
+| Was | Wo | Adresse |
+|---|---|---|
+| Internet-Adresse `scpisteundprosecco.de` | gekauft bei INWX (Rechnung jährlich), verwaltet bei Cloudflare (Nameserver) | – |
+| App, echt | Cloudflare, Worker `bingo` | https://bingo.scpisteundprosecco.de |
+| App, Vorschau je Pull Request | Cloudflare, Worker `bingo` | `https://pr-<nummer>-bingo.<konto>.workers.dev` (`<konto>`: siehe „Einrichten“, Schritt A5) |
+| Datenbank, echt | Supabase, Projekt `bingo` in der Organisation `SCPP`, Region Frankfurt | – |
+| Datenbank, Test | Supabase, Projekt `bingo-test` in der Organisation `SCPP Test`, Region Frankfurt | – |
+| Prüfungen | GitHub, `.github/workflows/pruefungen.yml` | bei jedem Pull Request und auf `main` |
+| Vorschau | GitHub, `.github/workflows/vorschau.yml` | bei jedem Pull Request |
+| Veröffentlichen | GitHub, `.github/workflows/veroeffentlichen.yml` | nach grünen Prüfungen auf `main` |
+
+Die Hauptadresse `scpisteundprosecco.de` bleibt frei für die Vereinsseite (#24).
+
+## Wie Änderungen ins Internet kommen
+
+1. **Pull Request:** GitHub bringt neue Datenbankänderungen (Migrationen im Ordner `supabase/migrations`) in die **Testdatenbank**, baut die App mit den Werten der Testdatenbank und lädt sie als Vorschau hoch. Die Vorschau-Adresse bleibt für den Pull Request gleich und zeigt immer den letzten Stand. Die echte App und die echte Datenbank bleiben unberührt.
+2. **Übernehmen in `main`:** Sobald die Prüfungen für den neuen Stand grün sind, bringt GitHub die Datenbankänderungen in die **echte Datenbank** und veröffentlicht danach die App unter `bingo.scpisteundprosecco.de`. Das dauert wenige Minuten. Schlagen die Prüfungen fehl, wird nichts veröffentlicht.
+
+Vorschauen sind für alle erreichbar, die die Adresse kennen; sie zeigen nur Testdaten.
+
+## Zugangsschlüssel
+
+Alle Schlüssel trägt Sebastian selbst ein; sie stehen nur bei den Diensten und als Geheimnisse bei GitHub, nie im Repo. Die Vorlage `.env.example` enthält nur erfundene Werte.
+
+GitHub hat zwei **Umgebungen** (Sammlungen von Geheimnissen): `preview` für die Testdatenbank und `production` für die echte. `production` gibt GitHub nur an Abläufe auf `main` heraus; eine Vorschau kommt so nie an die echte Datenbank.
+
+| Geheimnis | Wo bei GitHub | Woher | Wofür |
+|---|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Repository | Cloudflare, Schritt A7 | App hochladen |
+| `CLOUDFLARE_ACCOUNT_ID` | Repository | Cloudflare, Schritt A6 | App hochladen |
+| `SUPABASE_DB_URL` | je Umgebung | Supabase, Schritt B4 | Datenbankänderungen übertragen; geheim, kommt nie in die App |
+| `VITE_SUPABASE_URL` | je Umgebung | Supabase, Schritt B5 | Adresse der Datenbank für die App; öffentlich |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | je Umgebung | Supabase, Schritt B5 | öffentlicher Schlüssel für die App (früher „anon key“); die Rechte prüft die Datenbank selbst |
+
+Der geheime Supabase-Schlüssel (`secret` bzw. früher `service_role`) wird nirgends eingetragen.
+
+## Einrichten (einmalig)
+
+Die Bezeichnungen der Knöpfe sind die vom Dezember 2026; die Dienste ändern sie gelegentlich. Die KI begleitet jeden Schritt im Chat.
+
+**A. Cloudflare** (kostenlos, keine Zahlungsart nötig)
+
+1. Konto anlegen unter https://dash.cloudflare.com/sign-up.
+2. „Domain hinzufügen“ (bzw. „Onboard a domain“): `scpisteundprosecco.de`, Tarif „Free“. Am Ende zeigt Cloudflare zwei Nameserver (Namen wie `xyz.ns.cloudflare.com`).
+3. Bei INWX: unter „Domains“ die Adresse wählen, „Nameserver“ auf „Externe Nameserver“ stellen und die beiden von Cloudflare eintragen. Ist bei INWX DNSSEC eingeschaltet, vorher ausschalten.
+4. Warten, bis Cloudflare per Mail meldet, dass die Adresse aktiv ist (Minuten bis 24 Stunden).
+5. Links „Workers & Pages“ öffnen. Fragt Cloudflare nach einer „workers.dev subdomain“, einen Namen wählen, z. B. `scpp`. Das ist `<konto>` in der Vorschau-Adresse.
+6. „Erstellen“ → „Worker“ → „Hello World“ → Name `bingo` → „Bereitstellen“. (Die Vorschau braucht einen vorhandenen Worker; die erste Veröffentlichung ersetzt „Hello World“ durch Bingo.) Auf der Übersicht von „Workers & Pages“ steht rechts die **Account ID**: kopieren.
+7. Oben rechts aufs Profil → „Profil“ → „API-Token“ → „Token erstellen“ → Vorlage „Cloudflare Workers bearbeiten“. Bei „Kontoressourcen“ das eigene Konto, bei „Zonenressourcen“ „Bestimmte Zone“ → `scpisteundprosecco.de`. Unter „Berechtigungen“ eine Zeile ergänzen: „Zone“ → „DNS“ → „Bearbeiten“ (damit Cloudflare die Unteradresse `bingo` selbst anlegen kann). „Weiter zur Übersicht“ → „Token erstellen“ → den Token kopieren; er wird nur einmal angezeigt.
+
+**B. Supabase** (kostenlos)
+
+1. Konto anlegen unter https://supabase.com/dashboard.
+2. Organisation `SCPP`, Tarif „Free“, darin ein Projekt `bingo`, Region „Central EU (Frankfurt)“. Das Datenbank-Passwort mit „Generate a password“ erzeugen und im Passwort-Manager speichern.
+3. Eine zweite Organisation `SCPP Test`, Tarif „Free“, darin ein Projekt `bingo-test`, ebenfalls Frankfurt, eigenes Passwort. (Zwei Organisationen, damit die bezahlte Stufe im Urlaub nur für die echte Datenbank gilt; ein kostenloses Konto darf zwei Projekte haben.)
+4. Je Projekt oben „Connect“ → „Session pooler“ → die Verbindungsadresse kopieren (beginnt mit `postgresql://postgres.`) und darin `[YOUR-PASSWORD]` durch das Passwort aus Schritt 2 bzw. 3 ersetzen. Das ist `SUPABASE_DB_URL`.
+5. Je Projekt unter „Project Settings“ → „API Keys“ den **Publishable key** (beginnt mit `sb_publishable_`) und unter „Data API“ die **Project URL** (endet auf `.supabase.co`) kopieren.
+
+**C. GitHub** (im Repo `sebivtt/bingo` unter „Settings“)
+
+1. „Environments“ → „New environment“ → Name `preview` → „Configure environment“. Unten „Add environment secret“ für die drei Werte von `bingo-test`: `SUPABASE_DB_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
+2. „Environments“ → „New environment“ → Name `production`. Bei „Deployment branches and tags“ „Selected branches and tags“ wählen und `main` hinzufügen. Dann dieselben drei Geheimnisse mit den Werten von `bingo`.
+3. „Secrets and variables“ → „Actions“ → „New repository secret“: `CLOUDFLARE_API_TOKEN` (Schritt A7) und `CLOUDFLARE_ACCOUNT_ID` (Schritt A6).
+
+Danach den Ablauf „Vorschau“ eines offenen Pull Requests neu starten („Actions“ → Lauf → „Re-run jobs“).
+
+## Die App auf dem iPhone
+
+In Safari die Adresse öffnen (echt oder Vorschau) → Teilen-Knopf → „Zum Home-Bildschirm“ → „Hinzufügen“. Auf dem Home-Bildschirm steht dann „Bingo“ mit Symbol; die App öffnet ohne Adressleiste. Eine Vorschau auf dem Home-Bildschirm bleibt beim Stand ihres Pull Requests und kann danach wieder gelöscht werden.
+
+## Eingeschlafenes Supabase-Projekt wecken
+
+Kostenlose Supabase-Projekte schlafen nach einer Woche ohne Nutzung ein. Dann scheitert die Vorschau oder das Veröffentlichen beim Schritt „Datenbankänderungen …“, und die App erreicht ihre Daten nicht.
+
+1. https://supabase.com/dashboard öffnen und das Projekt wählen (`bingo-test` oder `bingo`). Es ist als „Paused“ markiert.
+2. „Restore project“ drücken und warten, bis es wieder „Healthy“ ist (einige Minuten).
+3. Den gescheiterten Lauf bei GitHub neu starten („Actions“ → Lauf → „Re-run jobs“).
+
+Nach 90 Tagen Schlaf lässt sich ein Projekt nicht mehr wecken, nur noch herunterladen. Deshalb die echte Datenbank vor dem Urlaub rechtzeitig wecken und nutzen.
+
+## Bezahlte Stufe im Urlaubsmonat
+
+Nur bei Bedarf (NFA-02), z. B. wenn der Speicher für Fotos und Videos knapp wird. Die Stufe „Pro“ kostet rund 25 $ im Monat, schläft nicht ein und hat viel mehr Speicher.
+
+**Buchen:** Supabase → Organisation `SCPP` → „Billing“ → „Change subscription plan“ → „Pro“; Zahlungsart eintragen. Nur `SCPP`, nie `SCPP Test`.
+
+**Kündigen** nach dem Urlaub: Supabase → Organisation `SCPP` → „Billing“ → „Change subscription plan“ → „Free“. Das geht nur, wenn die Daten wieder in die kostenlose Stufe passen (rund 1 GB Speicher); Beweise werden 30 Tage nach Spielende gelöscht (Entscheidung vom 03.12.2026, Nr. 16), danach passt es in der Regel. Abgerechnet wird anteilig.
+
+Cloudflare bleibt kostenlos.
+
+## Ruhephase im Urlaub
+
+Während des Urlaubs (ab 05.03.2027 bis zur Abreise) übernimmt Sebastian nur Pull Requests, die einen Fehler beheben. Jede Übernahme ändert die echte Datenbank und tauscht die App aus, während gespielt wird; neue Funktionen warten deshalb bis nach dem Urlaub.
+
+## Wenn etwas schiefgeht
+
+- **Vorschau oder Veröffentlichen scheitert beim Datenbankschritt:** meist schläft das Projekt (oben). Steht in der Meldung etwas von unbekannten Migrationen, hat ein nicht übernommener Pull Request die Testdatenbank verändert; die KI legt dazu ein Issue an.
+- **Veröffentlichen scheitert nach dem Datenbankschritt:** Die echte Datenbank ist schon neu, die App noch alt. Deshalb muss jede Datenbankänderung auch mit der bisherigen App funktionieren. Den Lauf neu starten; hilft das nicht, Issue anlegen.

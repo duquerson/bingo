@@ -1,0 +1,49 @@
+# Vorschau je Pull Request (Issue #21, docs/betrieb.md): Datenbankänderungen in die Testdatenbank,
+# dann die App als Vorschau unter https://pr-<nummer>-bingo.<konto>.workers.dev. Die echte App bleibt unberührt.
+name: Vorschau
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Keine Nutzungsdaten an Cloudflare aus den Abläufen.
+env:
+  WRANGLER_SEND_METRICS: false
+
+# Zwei Läufe für denselben Pull Request nie gleichzeitig; ein angefangener Datenbankschritt wird nicht abgebrochen.
+concurrency:
+  group: vorschau-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  vorschau:
+    # Pull Requests aus fremden Kopien des Repos bekommen keine Schlüssel und keine Vorschau.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # Die Umgebung „preview“ enthält nur die Schlüssel der Testdatenbank.
+    environment: preview
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Datenbankänderungen in die Testdatenbank
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: npx supabase db push --remote="$SUPABASE_DB_URL"
+      - name: App bauen
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run build
+      # Lädt eine neue Fassung hoch, ohne sie zu veröffentlichen; sie ist nur unter der Vorschau-Adresse zu sehen.
+      - name: Vorschau hochladen
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: versions upload --preview-alias pr-${{ github.event.pull_request.number }}
