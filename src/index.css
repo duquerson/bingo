@@ -1,0 +1,43 @@
+:root {
+  --color-text: #0f172a;
+  --color-background: #ffffff;
+  --color-accent: #1d4ed8;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--color-text);
+  background: var(--color-background);
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-text: #f1f5f9;
+    --color-background: #0f172a;
+    --color-accent: #93c5fd;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.home {
+  /* Abstand zur Notch und zum unteren Rand, wenn die App ohne Adressleiste läuft. */
+  padding: calc(env(safe-area-inset-top) + 48px) calc(env(safe-area-inset-right) + 24px)
+    calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px);
+}
+
+.home h1 {
+  margin: 0 0 12px;
+  font-size: 2.5rem;
+  color: var(--color-accent);
+}
+
+.home p {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Symbol der App: 3×3-Raster mit Häkchen (Issue #1, F4). Ohne Rundung, weil iOS die Ecken selbst abrundet. -->
+  <rect width="512" height="512" fill="#1d4ed8"/>
+  <g fill="#ffffff">
+    <rect x="76" y="76" width="104" height="104" rx="16"/>
+    <rect x="204" y="76" width="104" height="104" rx="16"/>
+    <rect x="332" y="76" width="104" height="104" rx="16"/>
+    <rect x="76" y="204" width="104" height="104" rx="16"/>
+    <rect x="204" y="204" width="104" height="104" rx="16" fill="#facc15"/>
+    <rect x="332" y="204" width="104" height="104" rx="16"/>
+    <rect x="76" y="332" width="104" height="104" rx="16"/>
+    <rect x="204" y="332" width="104" height="104" rx="16"/>
+    <rect x="332" y="332" width="104" height="104" rx="16"/>
+  </g>
+  <path d="M226 258 l22 22 l40 -44" fill="none" stroke="#1d4ed8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
