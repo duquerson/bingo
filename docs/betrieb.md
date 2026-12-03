@@ -28,11 +28,11 @@ Vorschauen sind für alle erreichbar, die die Adresse kennen; sie zeigen nur Tes
 
 Alle Schlüssel trägt Sebastian selbst ein; sie stehen nur bei den Diensten und als Geheimnisse bei GitHub, nie im Repo. Die Vorlage `.env.example` enthält nur erfundene Werte.
 
-GitHub hat zwei **Umgebungen** (Sammlungen von Geheimnissen): `preview` für die Testdatenbank und `production` für die echte. `production` gibt GitHub nur an Abläufe auf `main` heraus; eine Vorschau kommt so nie an die echte Datenbank.
+GitHub hat zwei **Umgebungen** (Sammlungen von Geheimnissen): `preview` für Vorschauen und `production` für das Veröffentlichen. `production` gibt GitHub nur an Abläufe auf `main` heraus; eine Vorschau kommt so nie an die echte Datenbank und nie an die Adresse `scpisteundprosecco.de` mit ihren Einträgen. Was bleibt: Der Cloudflare-Token der Vorschau könnte technisch auch die echte App austauschen (Cloudflare trennt das Hochladen einer Vorschau nicht vom Veröffentlichen). Das verhindern die Tests in `tests/unit/betrieb.test.ts` und die Prüfung jedes Pull Requests.
 
 | Geheimnis | Wo bei GitHub | Woher | Wofür |
 |---|---|---|---|
-| `CLOUDFLARE_API_TOKEN` | Repository | Cloudflare, Schritt A7 | App hochladen |
+| `CLOUDFLARE_API_TOKEN` | je Umgebung, zwei verschiedene | Cloudflare, Schritt A7 (`preview`) und A8 (`production`) | App hochladen; nur der von `production` darf Einträge der Adresse ändern |
 | `CLOUDFLARE_ACCOUNT_ID` | Repository | Cloudflare, Schritt A6 | App hochladen |
 | `SUPABASE_DB_URL` | je Umgebung | Supabase, Schritt B4 | Datenbankänderungen übertragen; geheim, kommt nie in die App |
 | `VITE_SUPABASE_URL` | je Umgebung | Supabase, Schritt B5 | Adresse der Datenbank für die App; öffentlich |
@@ -51,8 +51,9 @@ Die Bezeichnungen der Knöpfe sind die vom Dezember 2026; die Dienste ändern si
 3. Bei INWX: unter „Domains“ die Adresse wählen, „Nameserver“ auf „Externe Nameserver“ stellen und die beiden von Cloudflare eintragen. Ist bei INWX DNSSEC eingeschaltet, vorher ausschalten.
 4. Warten, bis Cloudflare per Mail meldet, dass die Adresse aktiv ist (Minuten bis 24 Stunden).
 5. Links „Workers & Pages“ öffnen. Fragt Cloudflare nach einer „workers.dev subdomain“, einen Namen wählen, z. B. `scpp`. Das ist `<konto>` in der Vorschau-Adresse.
-6. „Erstellen“ → „Worker“ → „Hello World“ → Name `bingo` → „Bereitstellen“. (Die Vorschau braucht einen vorhandenen Worker; die erste Veröffentlichung ersetzt „Hello World“ durch Bingo.) Auf der Übersicht von „Workers & Pages“ steht rechts die **Account ID**: kopieren.
-7. Oben rechts aufs Profil → „Profil“ → „API-Token“ → „Token erstellen“ → Vorlage „Cloudflare Workers bearbeiten“. Bei „Kontoressourcen“ das eigene Konto, bei „Zonenressourcen“ „Bestimmte Zone“ → `scpisteundprosecco.de`. Unter „Berechtigungen“ eine Zeile ergänzen: „Zone“ → „DNS“ → „Bearbeiten“ (damit Cloudflare die Unteradresse `bingo` selbst anlegen kann). „Weiter zur Übersicht“ → „Token erstellen“ → den Token kopieren; er wird nur einmal angezeigt.
+6. „Erstellen“ → „Worker“ → „Hello World“ → Name `bingo` → „Bereitstellen“. (Die Vorschau braucht einen vorhandenen Worker; die erste Veröffentlichung ersetzt „Hello World“ durch Bingo. Bis dahin zeigt `bingo.<konto>.workers.dev` „Hello World“; danach ist diese Adresse aus.) Auf der Übersicht von „Workers & Pages“ steht rechts die **Account ID**: kopieren.
+7. **Token für Vorschauen:** Oben rechts aufs Profil → „Profil“ → „API-Token“ → „Token erstellen“ → ganz unten „Benutzerdefiniertes Token erstellen“. Name `bingo-vorschau`. Berechtigung: „Konto“ → „Workers-Skripte“ → „Bearbeiten“. Kontoressourcen: das eigene Konto. Keine Zonen. „Weiter zur Übersicht“ → „Token erstellen“ → den Token kopieren; er wird nur einmal angezeigt.
+8. **Token fürs Veröffentlichen:** wieder „Token erstellen“ → Vorlage „Cloudflare Workers bearbeiten“. Name `bingo-veroeffentlichen`. Bei „Kontoressourcen“ das eigene Konto, bei „Zonenressourcen“ „Bestimmte Zone“ → `scpisteundprosecco.de`. Unter „Berechtigungen“ eine Zeile ergänzen: „Zone“ → „DNS“ → „Bearbeiten“ (damit Cloudflare die Unteradresse `bingo` selbst anlegen kann). „Weiter zur Übersicht“ → „Token erstellen“ → kopieren.
 
 **B. Supabase** (kostenlos)
 
@@ -64,9 +65,9 @@ Die Bezeichnungen der Knöpfe sind die vom Dezember 2026; die Dienste ändern si
 
 **C. GitHub** (im Repo `sebivtt/bingo` unter „Settings“)
 
-1. „Environments“ → „New environment“ → Name `preview` → „Configure environment“. Unten „Add environment secret“ für die drei Werte von `bingo-test`: `SUPABASE_DB_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
-2. „Environments“ → „New environment“ → Name `production`. Bei „Deployment branches and tags“ „Selected branches and tags“ wählen und `main` hinzufügen. Dann dieselben drei Geheimnisse mit den Werten von `bingo`.
-3. „Secrets and variables“ → „Actions“ → „New repository secret“: `CLOUDFLARE_API_TOKEN` (Schritt A7) und `CLOUDFLARE_ACCOUNT_ID` (Schritt A6).
+1. „Environments“ → „New environment“ → Name `preview` → „Configure environment“. Unten „Add environment secret“ für die drei Werte von `bingo-test` (`SUPABASE_DB_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) und `CLOUDFLARE_API_TOKEN` mit dem Token aus Schritt A7.
+2. „Environments“ → „New environment“ → Name `production`. Bei „Deployment branches and tags“ „Selected branches and tags“ wählen und `main` hinzufügen. Dann dieselben vier Geheimnisse: die drei Werte von `bingo` und `CLOUDFLARE_API_TOKEN` mit dem Token aus Schritt A8.
+3. „Secrets and variables“ → „Actions“ → „New repository secret“: `CLOUDFLARE_ACCOUNT_ID` (Schritt A6).
 
 Danach den Ablauf „Vorschau“ eines offenen Pull Requests neu starten („Actions“ → Lauf → „Re-run jobs“).
 
@@ -82,7 +83,7 @@ Kostenlose Supabase-Projekte schlafen nach einer Woche ohne Nutzung ein. Dann sc
 2. „Restore project“ drücken und warten, bis es wieder „Healthy“ ist (einige Minuten).
 3. Den gescheiterten Lauf bei GitHub neu starten („Actions“ → Lauf → „Re-run jobs“).
 
-Nach 90 Tagen Schlaf lässt sich ein Projekt nicht mehr wecken, nur noch herunterladen. Deshalb die echte Datenbank vor dem Urlaub rechtzeitig wecken und nutzen.
+Nach 90 Tagen Schlaf lässt sich ein Projekt nicht mehr wecken, nur noch herunterladen. Schliefe die echte Datenbank etwa ab Mitte Dezember, endete diese Frist schon im Urlaub. Deshalb die echte Datenbank spätestens Anfang Februar 2027 wecken und bis zum Urlaub nutzen.
 
 ## Bezahlte Stufe im Urlaubsmonat
 
@@ -96,9 +97,10 @@ Cloudflare bleibt kostenlos.
 
 ## Ruhephase im Urlaub
 
-Während des Urlaubs (ab 05.03.2027 bis zur Abreise) übernimmt Sebastian nur Pull Requests, die einen Fehler beheben. Jede Übernahme ändert die echte Datenbank und tauscht die App aus, während gespielt wird; neue Funktionen warten deshalb bis nach dem Urlaub.
+Während des Urlaubs (ab 05.03.2027 bis zur Rückkehr) übernimmt Sebastian nur Pull Requests, die einen Fehler beheben. Jede Übernahme ändert die echte Datenbank und tauscht die App aus, während gespielt wird; neue Funktionen warten deshalb bis nach dem Urlaub.
 
 ## Wenn etwas schiefgeht
 
-- **Vorschau oder Veröffentlichen scheitert beim Datenbankschritt:** meist schläft das Projekt (oben). Steht in der Meldung etwas von unbekannten Migrationen, hat ein nicht übernommener Pull Request die Testdatenbank verändert; die KI legt dazu ein Issue an.
+- **Vorschau oder Veröffentlichen scheitert beim Datenbankschritt:** meist schläft das Projekt (oben). Steht in der Meldung etwas von unbekannten Migrationen, hat ein nicht übernommener Pull Request die Testdatenbank verändert. Dann schreibt die KI eine SQL-Anweisung, die diese Änderung zurücknimmt, und Sebastian führt sie in Supabase im Projekt `bingo-test` unter „SQL Editor“ aus (nie in `bingo`).
+- **Regel für Migrationen:** Eine Migration, die schon in einem Pull Request hochgeladen wurde, wird nicht mehr geändert, auch nicht im selben Pull Request; Korrekturen kommen als neue Migration dazu. Sonst hat die Testdatenbank den alten Stand, weil sie die Migration schon kennt, und die Vorschau zeigt etwas anderes als später die echte App.
 - **Veröffentlichen scheitert nach dem Datenbankschritt:** Die echte Datenbank ist schon neu, die App noch alt. Deshalb muss jede Datenbankänderung auch mit der bisherigen App funktionieren. Den Lauf neu starten; hilft das nicht, Issue anlegen.

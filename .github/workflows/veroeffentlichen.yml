@@ -32,22 +32,41 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      # Enden die Prüfungen zweier Übernahmen in anderer Reihenfolge, oder startet jemand einen alten Lauf neu,
+      # darf der ältere Stand den neueren nicht überschreiben. Dann endet der Lauf ohne Fehler und ohne Änderung.
+      - name: Ist das noch der neueste Stand von main?
+        id: current
+        env:
+          CHECKED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          latest_sha="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$latest_sha" = "$CHECKED_SHA" ]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Übersprungen: main ist inzwischen bei $latest_sha; dessen eigener Lauf veröffentlicht."
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+        if: steps.current.outputs.latest == 'true'
       - name: Datenbankänderungen in die echte Datenbank
+        if: steps.current.outputs.latest == 'true'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: npx supabase db push --remote="$SUPABASE_DB_URL"
+        run: npx supabase db push --yes --remote="$SUPABASE_DB_URL"
       - name: App bauen
+        if: steps.current.outputs.latest == 'true'
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
       - name: App veröffentlichen
-        uses: cloudflare/wrangler-action@v3
+        if: steps.current.outputs.latest == 'true'
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0, über die Kennung festgelegt, weil die Aktion den Cloudflare-Token bekommt
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

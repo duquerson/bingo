@@ -26,6 +26,9 @@ jobs:
     environment: preview
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Die Zugangsdaten für GitHub bleiben nicht im Arbeitsordner liegen.
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -34,7 +37,7 @@ jobs:
       - name: Datenbankänderungen in die Testdatenbank
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: npx supabase db push --remote="$SUPABASE_DB_URL"
+        run: npx supabase db push --yes --remote="$SUPABASE_DB_URL"
       - name: App bauen
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -42,7 +45,7 @@ jobs:
         run: npm run build
       # Lädt eine neue Fassung hoch, ohne sie zu veröffentlichen; sie ist nur unter der Vorschau-Adresse zu sehen.
       - name: Vorschau hochladen
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0, über die Kennung festgelegt, weil die Aktion den Cloudflare-Token bekommt
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
