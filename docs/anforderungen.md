@@ -13,7 +13,7 @@ Einzelheiten (Wortlaut, Grenzfälle) klärt `grill-me` je Issue; sie stehen dann
 
 | ID | Anforderung | Priorität |
 |---|---|---|
-| ANM-01 | Anmeldung ohne Passwort über einen Link per Mail. | Muss |
+| ANM-01 | Anmeldung ohne Passwort über einen Code oder Link per Mail (Code für die App auf dem Home-Bildschirm, Link für den Browser). | Muss |
 | ANM-02 | Beim ersten Anmelden gibt man einen Anzeigenamen ein, den die Mitspieler sehen; er ist später änderbar. Die Mail-Adresse sieht nur die Person selbst. | Muss |
 
 ## Brett anlegen (BRT)
