@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const folder = new URL('../../.github/workflows/', import.meta.url);
 const workflows = readdirSync(folder)
-  .filter((name) => name.endsWith('.yml'))
+  .filter((name) => /\.ya?ml$/.test(name))
   .map((name) => ({ name, text: readFileSync(new URL(name, folder), 'utf8') }));
 
 /**
