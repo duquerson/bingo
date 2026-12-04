@@ -50,3 +50,18 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: versions upload --preview-alias pr-${{ github.event.pull_request.number }}
+      # Das Hochladen kann gelingen, ohne dass die Adresse funktioniert (z. B. wenn Vorschau-Adressen beim Worker
+      # ausgeschaltet sind). Dann soll der Lauf rot sein, statt eine tote Adresse als fertig zu melden.
+      - name: Vorschau-Adresse prüfen
+        env:
+          PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}-bingo.scpisteundprosecco.workers.dev/
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS "$PREVIEW_URL" | grep -q '<title>Bingo</title>'; then
+              echo "::notice::Vorschau: $PREVIEW_URL"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$PREVIEW_URL zeigt nicht die App (docs/betrieb.md, „Wenn etwas schiefgeht“)."
+          exit 1
