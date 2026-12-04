@@ -21,7 +21,13 @@ async function fakeClubSite(context: BrowserContext) {
 /** Beide Links zeigen auf die richtige Adresse, öffnen ein neues Fenster und liegen unterhalb von `above`. */
 async function expectLegalLinks(page: Page, above: { boundingBox(): Promise<{ y: number; height: number } | null> }) {
   const aboveBox = await above.boundingBox();
-  await expect(page.getByRole('contentinfo')).toHaveText('Impressum · Datenschutz');
+  const footer = page.getByRole('contentinfo');
+  await expect(footer).toHaveText('Impressum · Datenschutz');
+  // Wie auf der Vereinsseite: immer ganz unten am Bildschirm, über einem dezenten Strich (Vorschau, 04.12.2026).
+  const footerBox = await footer.boundingBox();
+  expect(footerBox!.y + footerBox!.height).toBeCloseTo(page.viewportSize()!.height, 0);
+  expect(await footer.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('1px');
+  expect(await footer.evaluate((element) => getComputedStyle(element).borderTopStyle)).toBe('solid');
   for (const { name, url } of LINKS) {
     const link = page.getByRole('link', { name, exact: true });
     await expect(link).toBeVisible();
