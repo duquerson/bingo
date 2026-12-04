@@ -1,4 +1,6 @@
-type Props = { name: string; onChangeName: () => void; onSignOut: () => void };
+import { LegalLinks } from './LegalLinks';
+
+type Props ={ name: string; onChangeName: () => void; onSignOut: () => void };
 
 /** Startseite nach der Anmeldung (Issue #3, Bildschirm 4); die Spiele kommen mit #4. */
 export function HomePage({ name, onChangeName, onSignOut }: Props) {
@@ -12,6 +14,7 @@ export function HomePage({ name, onChangeName, onSignOut }: Props) {
       <button type="button" className="secondary" onClick={onSignOut}>
         Abmelden
       </button>
+      <LegalLinks />
     </main>
   );
 }
