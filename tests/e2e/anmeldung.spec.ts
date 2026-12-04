@@ -242,6 +242,25 @@ test.describe('Grenzfälle', () => {
     await ipad.close();
   });
 
+  test('unerwarteter Fehler: allgemeine Meldung mit kurzem technischen Hinweis', async ({ browser }) => {
+    // Ohne Service Worker, weil Playwright Anfragen einer von ihm gesteuerten Seite nicht zuverlässig abfängt.
+    const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    // Antwort wie von einer falschen Adresse; der Kopfeintrag ist nötig, weil die Datenbank unter einer anderen Adresse läuft.
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    await page.route(/\/auth\/v1\/otp/, (route) =>
+      route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 204, headers: cors })
+        : route.fulfill({ status: 404, body: '{}', headers: cors }),
+    );
+    await page.goto('/');
+    await page.getByLabel('Deine Mail-Adresse').fill('anna@example.org');
+    await page.getByRole('button', { name: 'Code schicken' }).click();
+    await expect(page.getByText('Das hat nicht geklappt. Versuch es gleich noch einmal.')).toBeVisible();
+    await expect(page.getByText('Technischer Hinweis: 404')).toBeVisible();
+    await context.close();
+  });
+
   test('S14 unvollständige Mail-Adresse: Meldung, keine Mail', async ({ page }) => {
     const otpRequests: string[] = [];
     page.on('request', (request) => {

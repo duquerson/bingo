@@ -55,6 +55,19 @@ describe('Anmelde-Mail (lokale Einstellungen wie im Betrieb)', () => {
     expect(config.match(/"content_path": "\.\/supabase\/templates\/anmelde-code\.html"/g)).toHaveLength(2);
   });
 
+  it('die Mail ist ein vollständiges Dokument auf Deutsch', () => {
+    expect(template).toMatch(/^<!doctype html>/i);
+    expect(template).toContain('<html lang="de">');
+    expect(template).toContain('<meta charset="utf-8">');
+  });
+
+  it('die Anleitung für den Betrieb nennt dieselben Werte wie die lokale Supabase', () => {
+    const operations = readFileSync(new URL('../../docs/betrieb.md', import.meta.url), 'utf8');
+    expect(operations).toContain('`Dein Bingo-Code: {{ .Token }}`');
+    expect(operations).toMatch(/Email OTP Expiration.*`3600`/);
+    expect(operations).toMatch(/Email OTP Length.*`6`/);
+  });
+
   it('die Mail enthält Code und Link in die App', () => {
     expect(template).toContain('{{ .Token }}');
     expect(template).toContain('href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email"');
