@@ -1,7 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { RESEND_WAIT_MS, sendCode, verifyCode, type PendingSignIn } from '../lib/auth';
 
-type Props = { pending: PendingSignIn; onResent: (pending: PendingSignIn) => void; onOtherEmail: () => void };
+type Props = {
+  pending: PendingSignIn;
+  /** Meldung von außen, z. B. ein alter Link aus einer früheren Mail (S12). */
+  notice: string | null;
+  onResent: (pending: PendingSignIn) => void;
+  onOtherEmail: () => void;
+};
 
 /** Sekunden, bis wieder ein Code verschickt werden darf; zählt jede Sekunde herunter. */
 function useSecondsUntilResend(sentAt: number): number {
@@ -14,9 +20,9 @@ function useSecondsUntilResend(sentAt: number): number {
 }
 
 /** Code aus der Mail eingeben (Issue #3, Bildschirm 2); neuer Code erst nach 60 Sekunden (S13). */
-export function CodePage({ pending, onResent, onOtherEmail }: Props) {
+export function CodePage({ pending, notice, onResent, onOtherEmail }: Props) {
   const [code, setCode] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(notice);
   const [busy, setBusy] = useState(false);
   const secondsLeft = useSecondsUntilResend(pending.sentAt);
 

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import {
   consumeSignInLink,
   forgetPendingSignIn,
   loadDisplayName,
   loadPendingSignIn,
+  MESSAGES,
   signOutThisDevice,
   type PendingSignIn,
 } from './lib/auth';
@@ -14,9 +15,15 @@ import { HomePage } from './pages/HomePage';
 import { NamePage } from './pages/NamePage';
 import { SignInPage } from './pages/SignInPage';
 
-/** Anmeldung dieses Geräts; `undefined`, solange sie noch gelesen wird. Wertet zuerst einen Link aus der Mail aus. */
-function useSession(): { session: Session | null | undefined; linkError: string | null } {
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
+/**
+ * Anmeldung dieses Geräts: `undefined`, solange sie noch gelesen wird; `'offline'`, wenn eine gespeicherte Anmeldung
+ * ohne Netz nicht erneuert werden kann. Sie gilt dann weiter, man ist nicht abgemeldet (Befund der unabhängigen Prüfung).
+ */
+type SessionState = Session | null | undefined | 'offline';
+
+/** Liest die Anmeldung dieses Geräts und hält sie aktuell; wertet zuerst einen Link aus der Mail aus. */
+function useSession(): { session: SessionState; linkError: string | null } {
+  const [session, setSession] = useState<SessionState>(undefined);
   const [linkError, setLinkError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,9 +36,13 @@ function useSession(): { session: Session | null | undefined; linkError: string 
       if (next) setLinkError(null);
     });
     void consumeSignInLink().then(async (error) => {
-      const { data: current } = await supabase.auth.getSession();
+      const { data: current, error: sessionError } = await supabase.auth.getSession();
       linkHandled = true;
       if (!active) return;
+      if (isAuthRetryableFetchError(sessionError)) {
+        setSession('offline');
+        return;
+      }
       // Ist das Gerät schon angemeldet, stört ein alter Link nicht weiter.
       if (!current.session) setLinkError(error);
       setSession(current.session);
@@ -53,6 +64,7 @@ function SignedOut({ notice }: { notice: string | null }) {
     return (
       <CodePage
         pending={pending}
+        notice={notice}
         onResent={setPending}
         onOtherEmail={() => {
           forgetPendingSignIn();
@@ -109,6 +121,17 @@ function SignedIn({ userId }: { userId: string }) {
 export function App() {
   const { session, linkError } = useSession();
   if (session === undefined) return <main className="page" aria-busy="true" />;
+  if (session === 'offline') {
+    return (
+      <main className="page">
+        <h1>Bingo</h1>
+        <p className="message" role="alert">{MESSAGES.offline}</p>
+        <button type="button" onClick={() => window.location.reload()}>
+          Nochmal versuchen
+        </button>
+      </main>
+    );
+  }
   if (session === null) return <SignedOut notice={linkError} />;
   // Der Schlüssel sorgt dafür, dass ein anderes Konto nie den Namen des vorigen sieht.
   return <SignedIn key={session.user.id} userId={session.user.id} />;
