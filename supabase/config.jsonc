@@ -25,7 +25,9 @@
     // `postgres` are reachable through the Data API roles (`anon`, `authenticated`, `service_role`)
     // without explicit GRANTs, matching the cloud default. Set to `false` to require explicit GRANTs
     // instead. Left unset, a fresh project falls back to `true`.
-    // "auto_expose_new_tables": true,
+    // Wie die Projekte bei Supabase online: Neue Tabellen bekommen keine Rechte von selbst, jede Migration
+    // vergibt sie ausdrücklich. Lokal galt sonst `true`, und ein Fehler fiel erst in der Vorschau auf (#3).
+    "auto_expose_new_tables": false,
 
     "tls": {
       // Enable HTTPS endpoints locally using a self-signed certificate.
@@ -190,7 +192,8 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": [],
+    // Der Bau, gegen den die Rauchtests laufen (playwright.config.ts). Der Link in der Anmelde-Mail führt dorthin zurück.
+    "additional_redirect_urls": ["http://127.0.0.1:4173/**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -228,7 +231,8 @@
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 2,
+      // Nur lokal so hoch, damit die Rauchtests viele Anmelde-Mails verschicken können (Issue #3).
+      "email_sent": 1000,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -282,13 +286,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Anmelde-Mail (Issue #3). Neue Konten bekommen die Vorlage „confirmation“, bestehende „magic_link“;
+      // beide sind gleich. Im Betrieb trägt Sebastian denselben Text von Hand ein (docs/betrieb.md, Schritt D8).
+      "template": {
+        "confirmation": {
+          "subject": "Dein Bingo-Code: {{ .Token }}",
+          "content_path": "./supabase/templates/anmelde-code.html"
+        },
+        "magic_link": {
+          "subject": "Dein Bingo-Code: {{ .Token }}",
+          "content_path": "./supabase/templates/anmelde-code.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

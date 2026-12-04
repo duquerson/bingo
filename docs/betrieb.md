@@ -64,7 +64,7 @@ Die Bezeichnungen der Knöpfe sind die vom Dezember 2026; die Dienste ändern si
 2. Organisation `SCPP`, Tarif „Free“, darin ein Projekt `bingo`, Region „Central EU (Frankfurt)“. Das Datenbank-Passwort mit „Generate a password“ erzeugen und im Passwort-Manager speichern.
 3. Eine zweite Organisation `SCPP Test`, Tarif „Free“, darin ein Projekt `bingo-test`, ebenfalls Frankfurt, eigenes Passwort. (Zwei Organisationen, damit die bezahlte Stufe im Urlaub nur für die echte Datenbank gilt; ein kostenloses Konto darf zwei Projekte haben.)
 4. Je Projekt oben „Connect“ → „Session pooler“ → die Verbindungsadresse kopieren (beginnt mit `postgresql://postgres.`) und darin `[YOUR-PASSWORD]` durch das Passwort aus Schritt 2 bzw. 3 ersetzen. Das ist `SUPABASE_DB_URL`.
-5. Je Projekt unter „Project Settings“ → „API Keys“ den **Publishable key** (beginnt mit `sb_publishable_`) und unter „Data API“ die **Project URL** (endet auf `.supabase.co`) kopieren.
+5. Je Projekt unter „Project Settings“ → „API Keys“ den **Publishable key** (beginnt mit `sb_publishable_`) und unter „Data API“ die **Project URL** kopieren. Gemeint ist nur die Grundadresse `https://<kennung>.supabase.co`, ohne `/rest/v1` und ohne Schrägstrich am Ende; mit einer anderen Adresse bricht das Bauen der App mit einer Meldung ab (seit #3).
 
 **C. GitHub** (im Repo `sebivtt/bingo` unter „Settings“)
 
@@ -94,17 +94,26 @@ Danach den Ablauf „Vorschau“ eines offenen Pull Requests neu starten („Act
    | Password | der Resend-Schlüssel des Projekts |
 
    „Save changes“.
-7. Probe je Projekt: „Authentication“ → „Users“ → „Add user“ → „Send invitation“ → die eigene Mail-Adresse. Die Mail „You have been invited“ kommt von „Bingo“ im Posteingang an (in iCloud prüfen: nicht im Ordner „Werbung“ bzw. „Junk“). Den Link darin nicht öffnen; er führt erst nach #3 zur App. Bei Resend unter „Emails“ steht die Mail als „Delivered“. Danach den Probe-Nutzer im Projekt `bingo` wieder löschen (Zeile → „…“ → „Delete user“), damit die echte Datenbank leer bleibt.
+7. Probe je Projekt: „Authentication“ → „Users“ → „Add user“ → „Send invitation“ → die eigene Mail-Adresse. Die Mail „You have been invited“ kommt von „Bingo“ im Posteingang an (in iCloud prüfen: nicht im Ordner „Werbung“ bzw. „Junk“). Den Link darin nicht öffnen; Einladungen nutzt die App nicht. Bei Resend unter „Emails“ steht die Mail als „Delivered“. Danach den Probe-Nutzer im Projekt `bingo` wieder löschen (Zeile → „…“ → „Delete user“), damit die echte Datenbank leer bleibt.
+8. **Anmelde-Mail und Rückweg in die App** (mit #3), je Supabase-Projekt. Von Hand, weil GitHub keinen Supabase-Zugangsschlüssel hat (`docs/entscheidungen.md`, „Mailversand (#22)“, KI Nr. 5). Dieselben Werte gelten für die lokale Datenbank (`supabase/config.jsonc`); ein Test meldet, wenn beide auseinanderlaufen.
+   1. „Authentication“ → „Emails“ → Reiter „Templates“ → „Confirm sign up“:
+      - „Subject“: `Dein Bingo-Code: {{ .Token }}`
+      - „Body“: oben auf die Ansicht **„Source“** umschalten (dort steht Text mit Zeichen wie `<p>`), alles darin löschen und den ganzen Inhalt der Datei `supabase/templates/anmelde-code.html` einfügen. Auf GitHub: Datei öffnen → oben rechts „Copy raw file“. Die Zeichen wie `<p>` müssen mit hinein, sonst steht die Mail in einer Zeile.
+      - „Save changes“. Dann dasselbe bei „Magic link“. Neue Konten bekommen die erste Vorlage, bestehende die zweite; beide sind gleich.
+   2. „Authentication“ → „Sign In / Providers“ → Zeile „Email“ anklicken; rechts im geöffneten Bereich „Email OTP Expiration“ auf `3600` (Sekunden, eine Stunde) und „Email OTP Length“ auf `6`. „Save“.
+   3. „Authentication“ → „URL Configuration“: Im Projekt `bingo` ist „Site URL“ `https://bingo.scpisteundprosecco.de`, keine weiteren „Redirect URLs“. Im Projekt `bingo-test` ist „Site URL“ `http://localhost:5173` und unter „Redirect URLs“ steht `https://pr-*-bingo.scpisteundprosecco.workers.dev/**`. Der Link in der Mail führt so zur Vorschau zurück, von der aus der Code angefordert wurde; eine Adresse, die hier nicht steht, ersetzt Supabase durch die „Site URL“.
+   4. Probe im Projekt `bingo-test` über die Vorschau eines Pull Requests: Code anfordern; die Mail „Dein Bingo-Code: …“ kommt an, Code und Link führen in die App.
 
 ## Mailversand: Grenzen und Einstellungen
 
-Supabase verschickt die Anmelde-Mails (#3) nicht selbst, sondern über Resend, weil der eingebaute Versand von Supabase nur wenige Mails je Stunde und nur an Mitglieder der Organisation erlaubt. Text und Aussehen der Mails regelt #3.
+Supabase verschickt die Anmelde-Mails (#3) nicht selbst, sondern über Resend, weil der eingebaute Versand von Supabase nur wenige Mails je Stunde und nur an Mitglieder der Organisation erlaubt. Text der Mail: Schritt D8.
 
 - **Resend, kostenlose Stufe:** 100 Mails am Tag und 3.000 im Monat für beide Projekte zusammen, bis zu drei eigene Adressen (genutzt: `scpisteundprosecco.de`). Die Liste der verschickten Mails (mit Empfänger-Adresse) hält Resend 30 Tage vor, und zwar in den USA. Als Versandregion ist Irland gewählt; ob jede Mail tatsächlich von dort abgeht, ist nicht nachgeprüft. Sebastian hat das am 04.12.2026 für NFA-03 hingenommen (#22).
 - **Supabase:** je Projekt höchstens 30 Mails pro Stunde (einstellbar unter „Authentication“ → „Rate Limits“ → „Rate limit for sending emails“) und je Mail-Adresse höchstens eine Mail pro Minute. Für eine Gruppe, die sich zum Urlaubsbeginn gleichzeitig anmeldet, reicht das; melden sich mehr als 30 Personen in einer Stunde an, den Wert vorübergehend erhöhen, höchstens bis 100: Die 100 Mails am Tag von Resend teilen sich beide Projekte, und auch erneut angeforderte Mails zählen mit.
 - **Antworten** auf die Mails kommen nirgends an: Für `bingo@scpisteundprosecco.de` gibt es kein Postfach.
 - **Einträge bei Cloudflare:** Resend nutzt die Unteradresse `send.scpisteundprosecco.de` und den Schlüsseleintrag `resend._domainkey`. Die Hauptadresse bleibt für ein späteres Vereinspostfach frei (#24); ein solches braucht eigene Einträge, und der SPF-Eintrag von Resend stört es nicht.
-- Die lokale Datenbank auf dem Mac verschickt keine Mails (`docs/entscheidungen.md`, „Technisches Grundgerüst“, Nr. 5).
+- Die lokale Datenbank auf dem Mac verschickt keine echten Mails; sie landen in einem Test-Postfach unter http://127.0.0.1:54324 (`docs/entscheidungen.md`, „Anmeldung (#3)“).
+- Die App sperrt „Neuen Code schicken“ 60 Sekunden lang, passend zur Grenze von Supabase je Mail-Adresse. Fordert jemand kurz nacheinander auf zwei Geräten einen Code an, erscheint auf dem zweiten der Hinweis, es in einer Minute noch einmal zu versuchen.
 
 ## Die App auf dem iPhone
 
@@ -133,6 +142,16 @@ Cloudflare bleibt kostenlos.
 ## Ruhephase im Urlaub
 
 Während des Urlaubs (ab 05.03.2027 bis zur Rückkehr) übernimmt Sebastian nur Pull Requests, die einen Fehler beheben. Jede Übernahme ändert die echte Datenbank und tauscht die App aus, während gespielt wird; neue Funktionen warten deshalb bis nach dem Urlaub.
+
+## Konto auf Wunsch löschen
+
+Bis es das Löschen in der App gibt (#27), löscht Sebastian ein Konto von Hand, wenn jemand darum bittet (Issue #3, F5):
+
+1. https://supabase.com/dashboard → Projekt `bingo` → „Authentication“ → „Users“.
+2. Oben im Suchfeld die Mail-Adresse der Person eingeben.
+3. In ihrer Zeile „…“ → „Delete user“ → bestätigen.
+
+Damit sind Mail-Adresse, Anmeldungen auf allen Geräten und der Anzeigename gelöscht. Was ein Konto später noch an Daten hat (Spiele, Beweise), regeln die Issues dazu und ergänzen diesen Abschnitt.
 
 ## Wenn etwas schiefgeht
 

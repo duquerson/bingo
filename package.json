@@ -15,10 +15,11 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "icons": "node scripts/make-icons.ts",
-    "db:start": "supabase start -x studio,postgres-meta,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit",
+    "db:start": "supabase start -x studio,postgres-meta,imgproxy,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
