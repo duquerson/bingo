@@ -1,4 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
+import { localSupabase } from './tests/support/local-supabase';
+
+// Der Bau für die Rauchtests spricht mit der lokalen Supabase (`npm run db:start`), nie mit einer echten.
+const supabase = localSupabase();
 
 /** Rauchtests mit WebKit (Safari-Technik) in iPhone-Größe gegen den fertigen Bau der App (CONTRIBUTING.md, Abschnitt 3). */
 export default defineConfig({
@@ -21,5 +25,6 @@ export default defineConfig({
     command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
+    env: { VITE_SUPABASE_URL: supabase.API_URL, VITE_SUPABASE_PUBLISHABLE_KEY: supabase.PUBLISHABLE_KEY },
   },
 });
