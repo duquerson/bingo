@@ -89,3 +89,19 @@ Klärung des Betriebs mit Sebastian im Sammel-Issue #2 (Protokoll dort, Kurzform
 6. **Datenbank zuerst, dann App:** Scheitert das Veröffentlichen dazwischen, läuft die alte App mit der neuen Datenbank. Jede Migration muss deshalb auch mit der bisherigen App funktionieren (z. B. Spalte erst hinzufügen, erst später entfernen). Eine schon hochgeladene Migration wird auch in einem offenen Pull Request nicht mehr geändert, sondern durch eine neue ergänzt, weil die Testdatenbank sie sonst nicht neu einspielt.
 7. **Zwei Supabase-Organisationen** (`SCPP`, `SCPP Test`): Die bezahlte Stufe gilt je Organisation; so kostet sie im Urlaub nur für die echte Datenbank.
 8. **Neues Paket `wrangler`** (Werkzeug von Cloudflare zum Hochladen, MIT/Apache-2.0, von Cloudflare gepflegt), fest in `package-lock.json`, damit GitHub und die KI dieselbe Fassung nutzen. Es bringt über `miniflare` eine Fassung von `ws` mit bekannter Sicherheitslücke mit; `overrides` in `package.json` hebt `ws` auf die behobene Fassung 8.23.0. Entfernen, sobald `wrangler` selbst eine behobene Fassung mitbringt.
+
+## 2026-12-04 Mailversand (#22)
+
+Umsetzung von 2026-12-03, „Betrieb“, „Von der KI entschieden“, Nr. 1. Einrichten, Grenzen und Einstellungen: `docs/betrieb.md`.
+
+### Von Sebastian entschieden
+
+1. **Resend trotz Protokoll in den USA:** Resend verschickt aus Irland, speichert die Liste der verschickten Mails mit den Empfänger-Adressen aber 30 Tage in den USA. Sebastian nimmt das für NFA-03 hin; Spieldaten und Beweise bleiben in Frankfurt (Frage im Chat vom 04.12.2026, Antwort im Issue #22). Die Alternative Brevo (Daten in der EU) wäre aufwendiger einzurichten gewesen.
+
+### Von der KI entschieden (technisch)
+
+1. **Region Irland** bei Resend, damit die Mails möglichst aus der EU abgehen. Ob jede Mail tatsächlich von dort verschickt wird, ist nicht nachgeprüft (die Absenderprüfung von Resend nennt auch Adressen in den USA); da Sebastian das Protokoll in den USA ohnehin hingenommen hat, ändert das nichts an seiner Entscheidung.
+2. **Ein Resend-Konto für beide Supabase-Projekte, aber zwei Schlüssel** (`bingo`, `bingo-test`), die nur Mails von `scpisteundprosecco.de` verschicken dürfen. So lässt sich der Testschlüssel austauschen, ohne die echte App zu berühren, und ein verlorener Schlüssel kann nichts anderes.
+3. **Absender auf der Hauptadresse** `bingo@scpisteundprosecco.de`; Resend nutzt dafür nur `send.scpisteundprosecco.de` und `resend._domainkey`, die Hauptadresse bleibt für ein Vereinspostfach (#24) frei.
+4. **DMARC mit `p=none`:** Viele Postfächer, auch iCloud, stufen Mails ohne DMARC-Eintrag eher als Spam ein; `p=none` lässt dabei nichts abweisen, solange nur Resend für die Adresse verschickt.
+5. **Mail-Einstellungen von Hand in Supabase statt im Repo:** GitHub hat bewusst keinen Supabase-Zugangsschlüssel (2026-12-03, „Betrieb“, KI Nr. 5) und kann die Einstellungen deshalb nicht übertragen. Die Werte stehen in `docs/betrieb.md`, Schritt D6.

@@ -1,6 +1,6 @@
 # Betrieb
 
-Wo Bingo im Internet läuft, wie Änderungen dorthin kommen und was Sebastian im Betrieb tun muss. Eingerichtet mit #21; warum so: `docs/entscheidungen.md`, Eintrag „Betrieb (#2, #21)“.
+Wo Bingo im Internet läuft, wie Änderungen dorthin kommen und was Sebastian im Betrieb tun muss. Eingerichtet mit #21 und #22 (Mailversand); warum so: `docs/entscheidungen.md`, Einträge „Betrieb (#2, #21)“ und „Mailversand (#22)“.
 
 ## Wo was läuft
 
@@ -11,6 +11,7 @@ Wo Bingo im Internet läuft, wie Änderungen dorthin kommen und was Sebastian im
 | App, Vorschau je Pull Request | Cloudflare, Worker `bingo` | `https://pr-<nummer>-bingo.scpisteundprosecco.workers.dev` |
 | Datenbank, echt | Supabase, Projekt `bingo` in der Organisation `SCPP`, Region Frankfurt | – |
 | Datenbank, Test | Supabase, Projekt `bingo-test` in der Organisation `SCPP Test`, Region Frankfurt | – |
+| Mailversand (Anmelde-Mails beider Datenbanken) | Resend, Region Irland (EU) gewählt | Absender `Bingo <bingo@scpisteundprosecco.de>` |
 | Prüfungen | GitHub, `.github/workflows/pruefungen.yml` | bei jedem Pull Request und auf `main` |
 | Vorschau | GitHub, `.github/workflows/vorschau.yml` | bei jedem Pull Request |
 | Veröffentlichen | GitHub, `.github/workflows/veroeffentlichen.yml` | nach grünen Prüfungen auf `main` |
@@ -39,6 +40,8 @@ GitHub hat zwei **Umgebungen** (Sammlungen von Geheimnissen): `preview` für Vor
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | je Umgebung | Supabase, Schritt B5 | öffentlicher Schlüssel für die App (früher „anon key“); die Rechte prüft die Datenbank selbst |
 
 Der geheime Supabase-Schlüssel (`secret` bzw. früher `service_role`) wird nirgends eingetragen.
+
+Für den Mailversand gibt es zwei Resend-Schlüssel, `bingo` und `bingo-test`. Sie stehen nur in den Mail-Einstellungen des jeweiligen Supabase-Projekts, nicht bei GitHub, und dürfen nur Mails von `scpisteundprosecco.de` verschicken („Sending access“).
 
 ## Einrichten (einmalig)
 
@@ -70,6 +73,38 @@ Die Bezeichnungen der Knöpfe sind die vom Dezember 2026; die Dienste ändern si
 3. „Secrets and variables“ → „Actions“ → „New repository secret“: `CLOUDFLARE_ACCOUNT_ID` (Schritt A6).
 
 Danach den Ablauf „Vorschau“ eines offenen Pull Requests neu starten („Actions“ → Lauf → „Re-run jobs“).
+
+**D. Mailversand mit Resend** (kostenlos, keine Zahlungsart nötig; eingerichtet mit #22)
+
+1. Konto anlegen unter https://resend.com/signup.
+2. Links „Domains“ → „Add domain“: `scpisteundprosecco.de`, Region „Ireland (eu-west-1)“. Resend zeigt danach die nötigen Einträge (Schlüssel unter `resend._domainkey`, Absenderprüfung unter `send`).
+3. Unter „DNS Records“ „Auto configure“ (mit Cloudflare-Wolke) wählen, bei Cloudflare anmelden und die Änderungen bestätigen; Resend legt die Einträge dann selbst an. Nur falls das scheitert: „Manual setup“ und je Eintrag bei Cloudflare → `scpisteundprosecco.de` → „DNS“ → „Datensätze“ → „Datensatz hinzufügen“: Typ, Name, Inhalt (und bei MX die Priorität) genau wie bei Resend. Den Namen ohne `.scpisteundprosecco.de` eingeben, Cloudflare ergänzt ihn. Danach in jedem Fall von Hand den DMARC-Eintrag anlegen, den „Auto configure“ nicht mitbringt: Typ `TXT`, Name `_dmarc`, Inhalt `v=DMARC1; p=none;`. Er hilft, dass iCloud und andere die Mails nicht als Spam einordnen.
+4. Bei Resend „Verify DNS Records“ drücken und warten, bis die Adresse „Verified“ ist (Minuten bis einige Stunden).
+5. Links „API Keys“ → „Create API Key“: Name `bingo-test`, Permission „Sending access“, Domain `scpisteundprosecco.de` → „Add“ → den Schlüssel kopieren (beginnt mit `re_`, wird nur einmal angezeigt) und gleich in Schritt 6 eintragen. Danach dasselbe mit Name `bingo` für das echte Projekt.
+6. Je Supabase-Projekt (`bingo-test` mit dem Schlüssel `bingo-test`, `bingo` mit dem Schlüssel `bingo`): „Authentication“ → „Emails“ → Reiter „SMTP Settings“ → „Enable custom SMTP“ einschalten und eintragen:
+
+   | Feld | Wert |
+   |---|---|
+   | Sender email address | `bingo@scpisteundprosecco.de` |
+   | Sender name | `Bingo` |
+   | Host | `smtp.resend.com` |
+   | Port number | `465` |
+   | Minimum interval per user | `60` (unverändert) |
+   | Username | `resend` |
+   | Password | der Resend-Schlüssel des Projekts |
+
+   „Save changes“.
+7. Probe je Projekt: „Authentication“ → „Users“ → „Add user“ → „Send invitation“ → die eigene Mail-Adresse. Die Mail „You have been invited“ kommt von „Bingo“ im Posteingang an (in iCloud prüfen: nicht im Ordner „Werbung“ bzw. „Junk“). Den Link darin nicht öffnen; er führt erst nach #3 zur App. Bei Resend unter „Emails“ steht die Mail als „Delivered“. Danach den Probe-Nutzer im Projekt `bingo` wieder löschen (Zeile → „…“ → „Delete user“), damit die echte Datenbank leer bleibt.
+
+## Mailversand: Grenzen und Einstellungen
+
+Supabase verschickt die Anmelde-Mails (#3) nicht selbst, sondern über Resend, weil der eingebaute Versand von Supabase nur wenige Mails je Stunde und nur an Mitglieder der Organisation erlaubt. Text und Aussehen der Mails regelt #3.
+
+- **Resend, kostenlose Stufe:** 100 Mails am Tag und 3.000 im Monat für beide Projekte zusammen, bis zu drei eigene Adressen (genutzt: `scpisteundprosecco.de`). Die Liste der verschickten Mails (mit Empfänger-Adresse) hält Resend 30 Tage vor, und zwar in den USA. Als Versandregion ist Irland gewählt; ob jede Mail tatsächlich von dort abgeht, ist nicht nachgeprüft. Sebastian hat das am 04.12.2026 für NFA-03 hingenommen (#22).
+- **Supabase:** je Projekt höchstens 30 Mails pro Stunde (einstellbar unter „Authentication“ → „Rate Limits“ → „Rate limit for sending emails“) und je Mail-Adresse höchstens eine Mail pro Minute. Für eine Gruppe, die sich zum Urlaubsbeginn gleichzeitig anmeldet, reicht das; melden sich mehr als 30 Personen in einer Stunde an, den Wert vorübergehend erhöhen, höchstens bis 100: Die 100 Mails am Tag von Resend teilen sich beide Projekte, und auch erneut angeforderte Mails zählen mit.
+- **Antworten** auf die Mails kommen nirgends an: Für `bingo@scpisteundprosecco.de` gibt es kein Postfach.
+- **Einträge bei Cloudflare:** Resend nutzt die Unteradresse `send.scpisteundprosecco.de` und den Schlüsseleintrag `resend._domainkey`. Die Hauptadresse bleibt für ein späteres Vereinspostfach frei (#24); ein solches braucht eigene Einträge, und der SPF-Eintrag von Resend stört es nicht.
+- Die lokale Datenbank auf dem Mac verschickt keine Mails (`docs/entscheidungen.md`, „Technisches Grundgerüst“, Nr. 5).
 
 ## Die App auf dem iPhone
 
@@ -104,4 +139,5 @@ Während des Urlaubs (ab 05.03.2027 bis zur Rückkehr) übernimmt Sebastian nur 
 - **Vorschau scheitert bei „Vorschau-Adresse prüfen“:** Meist sind beim Worker die Vorschau-Adressen ausgeschaltet. Cloudflare → „Workers und Pages“ → `bingo` → „Einstellungen“ → „Domains und Routen“ → „Vorschau-URLs“ einschalten, dann den Lauf neu starten.
 - **Vorschau oder Veröffentlichen scheitert beim Datenbankschritt:** meist schläft das Projekt (oben). Steht in der Meldung etwas von unbekannten Migrationen, hat ein nicht übernommener Pull Request die Testdatenbank verändert. Dann schreibt die KI eine SQL-Anweisung, die diese Änderung zurücknimmt, und Sebastian führt sie in Supabase im Projekt `bingo-test` unter „SQL Editor“ aus (nie in `bingo`).
 - **Regel für Migrationen:** Eine Migration, die schon in einem Pull Request hochgeladen wurde, wird nicht mehr geändert, auch nicht im selben Pull Request; Korrekturen kommen als neue Migration dazu. Sonst hat die Testdatenbank den alten Stand, weil sie die Migration schon kennt, und die Vorschau zeigt etwas anderes als später die echte App.
+- **Anmelde-Mail kommt nicht an:** Bei Resend unter „Emails“ nachsehen. Fehlt die Mail dort, kam sie nie bei Resend an. Meist ist dann eine Grenze erreicht (Abschnitt „Mailversand: Grenzen und Einstellungen“): bei Supabase 30 Mails pro Stunde oder eine Mail je Person und Minute (warten oder die Stundengrenze erhöhen), bei Resend 100 Mails am Tag (dann geht es am nächsten Tag weiter). Erst wenn keine Grenze erreicht sein kann: Schlüssel und Einstellungen aus Schritt D6 prüfen; ist der Schlüssel gelöscht oder falsch, bei Resend einen neuen anlegen und eintragen. Steht sie dort als „Bounced“ oder „Complained“, die Adresse prüfen; liegt sie im Spam, bei Cloudflare die Einträge aus Schritt D3 mit Resend vergleichen („Domains“ → `scpisteundprosecco.de`, alle grün?).
 - **Veröffentlichen scheitert nach dem Datenbankschritt:** Die echte Datenbank ist schon neu, die App noch alt. Deshalb muss jede Datenbankänderung auch mit der bisherigen App funktionieren. Den Lauf neu starten; hilft das nicht, Issue anlegen.
