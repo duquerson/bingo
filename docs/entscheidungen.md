@@ -100,7 +100,7 @@ Umsetzung von 2026-12-03, „Betrieb“, „Von der KI entschieden“, Nr. 1. Ei
 
 ### Von der KI entschieden (technisch)
 
-1. **Region Irland** bei Resend, damit die Mails selbst aus der EU kommen.
+1. **Region Irland** bei Resend, damit die Mails möglichst aus der EU abgehen. Ob jede Mail tatsächlich von dort verschickt wird, ist nicht nachgeprüft (die Absenderprüfung von Resend nennt auch Adressen in den USA); da Sebastian das Protokoll in den USA ohnehin hingenommen hat, ändert das nichts an seiner Entscheidung.
 2. **Ein Resend-Konto für beide Supabase-Projekte, aber zwei Schlüssel** (`bingo`, `bingo-test`), die nur Mails von `scpisteundprosecco.de` verschicken dürfen. So lässt sich der Testschlüssel austauschen, ohne die echte App zu berühren, und ein verlorener Schlüssel kann nichts anderes.
 3. **Absender auf der Hauptadresse** `bingo@scpisteundprosecco.de`; Resend nutzt dafür nur `send.scpisteundprosecco.de` und `resend._domainkey`, die Hauptadresse bleibt für ein Vereinspostfach (#24) frei.
 4. **DMARC mit `p=none`:** Viele Postfächer, auch iCloud, stufen Mails ohne DMARC-Eintrag eher als Spam ein; `p=none` lässt dabei nichts abweisen, solange nur Resend für die Adresse verschickt.
