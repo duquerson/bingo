@@ -103,12 +103,26 @@ body {
   opacity: 0.5;
 }
 
-/* Fußzeile wie auf der Vereinsseite: kleinere Schrift, 3rem Abstand zum Inhalt (zusammen mit dem Rand der Seite darüber). */
+/* Wie auf der Vereinsseite: Die Seite füllt mindestens den Bildschirm, damit die Fußzeile immer ganz unten steht. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+#root > main {
+  flex: 1;
+  width: 100%;
+}
+
+/* Fußzeile wie auf der Vereinsseite: dezenter Strich darüber, kleinere Schrift. */
 .legal {
+  width: 100%;
   max-width: 480px;
-  margin: 0 auto;
-  padding: 24px calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px)
+  margin: 24px auto 0;
+  padding: 16px calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px)
     calc(env(safe-area-inset-left) + 24px);
+  border-top: 1px solid var(--color-muted);
   font-size: 0.9rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -116,6 +130,7 @@ body {
 
 .legal a {
   color: var(--color-accent);
+  text-underline-offset: 0.15em;
 }
 
 .page .message {
