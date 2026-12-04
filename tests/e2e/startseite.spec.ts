@@ -1,10 +1,11 @@
-// Rauchtest der Startseite in iPhone-Größe mit WebKit (Issue #1).
+// Rauchtest der Startseite in iPhone-Größe mit WebKit (Issue #1; seit #3 die Anmeldung).
 import { expect, test } from '@playwright/test';
 
-test('Startseite zeigt Überschrift und Begrüßung', async ({ page }) => {
+test('Startseite zeigt Überschrift und Anmeldung', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Bingo' })).toBeVisible();
-  await expect(page.getByText('Hier entsteht eure Bingo-App.')).toBeVisible();
+  await expect(page.getByLabel('Deine Mail-Adresse')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Code schicken' })).toBeVisible();
   await expect(page).toHaveTitle('Bingo');
 });
 
