@@ -308,6 +308,47 @@ test.describe('Grenzfälle', () => {
   });
 });
 
+test.describe('Funde der unabhängigen Prüfung', () => {
+  test('ohne Verbindung nach langer Pause: Hinweis statt Mail-Feld, danach wieder angemeldet', async ({ browser }) => {
+    test.setTimeout(120_000);
+    // Ohne Service Worker, weil Playwright Anfragen einer von ihm gesteuerten Seite nicht zuverlässig abfängt.
+    const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    const email = uniqueEmail('anna');
+    await createAccount(email, 'Anna');
+    await signIn(page, email);
+    await expect(hello(page, 'Anna')).toBeVisible();
+
+    // Zwei Stunden später, die Anmeldung muss erneuert werden, aber die Datenbank ist nicht erreichbar.
+    await page.clock.install({ time: Date.now() + 2 * 60 * 60 * 1000 });
+    const database = new URL(localSupabase().API_URL).host;
+    await page.route((url) => url.host === database, (route) => route.abort('internetdisconnected'));
+    await page.reload();
+    await expect(page.getByText('Keine Verbindung. Versuch es gleich noch einmal.')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByLabel('Deine Mail-Adresse')).toHaveCount(0);
+
+    await page.unrouteAll();
+    await page.getByRole('button', { name: 'Nochmal versuchen' }).click();
+    await expect(hello(page, 'Anna')).toBeVisible({ timeout: 30_000 });
+    await context.close();
+  });
+
+  test('S12 alter Link auf demselben Gerät nach erneutem Code: Meldung erscheint', async ({ page }) => {
+    await page.clock.install();
+    const email = uniqueEmail('anna');
+    await requestCode(page, email);
+    const first = await latestMail(email);
+    await page.clock.fastForward(61_000);
+    await waitForNextMailAllowed();
+    await page.getByRole('button', { name: /Neuen Code schicken/ }).click();
+    await latestMail(email, 2);
+
+    await page.goto(first.link);
+    await expect(page.getByText(WRONG_CODE)).toBeVisible();
+    await expect(page.getByText(/^Hallo/)).toHaveCount(0);
+  });
+});
+
 test.describe('Bedienung', () => {
   test('die Code-Seite bleibt nach dem Wechsel in die Mail-App und zurück erhalten', async ({ page }) => {
     const email = uniqueEmail('anna');
