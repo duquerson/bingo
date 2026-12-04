@@ -5,9 +5,10 @@ import { createAccount, latestMail, uniqueEmail } from '../support/local-supabas
 
 // Die Adressen stehen hier absichtlich noch einmal ausgeschrieben: Der Test prüft die App gegen den Text des Issues,
 // nicht gegen sich selbst.
+// Reihenfolge und Trennzeichen wie in der Fußzeile der Vereinsseite (Anmerkung aus der Vorschau, 04.12.2026).
 const LINKS = [
-  { name: 'Datenschutz', url: 'https://scpisteundprosecco.de/datenschutz' },
   { name: 'Impressum', url: 'https://scpisteundprosecco.de/impressum' },
+  { name: 'Datenschutz', url: 'https://scpisteundprosecco.de/datenschutz' },
 ];
 
 /** Die Vereinsseite wird im Test nicht wirklich aufgerufen; eine Ersatzseite genügt, um das neue Fenster zu prüfen. */
@@ -20,6 +21,7 @@ async function fakeClubSite(context: BrowserContext) {
 /** Beide Links zeigen auf die richtige Adresse, öffnen ein neues Fenster und liegen unterhalb von `above`. */
 async function expectLegalLinks(page: Page, above: { boundingBox(): Promise<{ y: number; height: number } | null> }) {
   const aboveBox = await above.boundingBox();
+  await expect(page.getByRole('contentinfo')).toHaveText('Impressum · Datenschutz');
   for (const { name, url } of LINKS) {
     const link = page.getByRole('link', { name, exact: true });
     await expect(link).toBeVisible();
