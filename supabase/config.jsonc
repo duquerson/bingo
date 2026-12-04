@@ -25,7 +25,9 @@
     // `postgres` are reachable through the Data API roles (`anon`, `authenticated`, `service_role`)
     // without explicit GRANTs, matching the cloud default. Set to `false` to require explicit GRANTs
     // instead. Left unset, a fresh project falls back to `true`.
-    // "auto_expose_new_tables": true,
+    // Wie die Projekte bei Supabase online: Neue Tabellen bekommen keine Rechte von selbst, jede Migration
+    // vergibt sie ausdrücklich. Lokal galt sonst `true`, und ein Fehler fiel erst in der Vorschau auf (#3).
+    "auto_expose_new_tables": false,
 
     "tls": {
       // Enable HTTPS endpoints locally using a self-signed certificate.
