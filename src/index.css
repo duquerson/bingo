@@ -103,17 +103,18 @@ body {
   opacity: 0.5;
 }
 
-/* Klein und unauffällig unter allem anderen, aber groß genug zum Tippen. */
-.page .legal {
-  margin-top: 32px;
-  text-align: center;
-  font-size: 1rem;
-  color: var(--color-muted);
+/* Fußzeile wie auf der Vereinsseite: kleinere Schrift, 3rem Abstand zum Inhalt (zusammen mit dem Rand der Seite darüber). */
+.legal {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px)
+    calc(env(safe-area-inset-left) + 24px);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
-.page .legal a {
-  display: inline-block;
-  padding: 8px 4px;
+.legal a {
   color: var(--color-accent);
 }
 
