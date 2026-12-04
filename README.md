@@ -6,18 +6,19 @@ Die App ist eine Web-App, die man auf dem iPhone als Symbol auf den Home-Bildsch
 
 ## Stand
 
-Vorklärung abgeschlossen (03.12.2026). Technisches Grundgerüst steht (#1): leere Startseite, lokale Datenbank, automatische Prüfungen. Ziel: fertig bis **19.02.2027**, Meilenstein „Skiurlaub 2027“ auf GitHub.
+Vorklärung abgeschlossen (03.12.2026). Technisches Grundgerüst steht (#1): leere Startseite, lokale Datenbank, automatische Prüfungen. Betrieb eingerichtet (#21): App unter https://bingo.scpisteundprosecco.de, Vorschau je Pull Request (`docs/betrieb.md`). Ziel: fertig bis **19.02.2027**, Meilenstein „Skiurlaub 2027“ auf GitHub.
 
 ## Wo was steht
 
 - `docs/anforderungen.md`: was die App können muss
 - `docs/entscheidungen.md`: was warum entschieden ist
+- `docs/betrieb.md`: wo die App läuft, Schlüssel, Einrichten, Wecken, bezahlte Stufe
 - `CLAUDE.md` und `CONTRIBUTING.md`: Arbeitsregeln
 - `.claude/skills/`: Handgriffe für Claude Code (`grill-me`, `issue-anlegen`, `vorschau`)
 
 ## App lokal auf dem Mac starten
 
-Freiwillig: Ausprobieren geht ab #2 einfacher über die Vorschau-Links auf dem iPhone. Jeder Schritt ist genau ein Befehl im Programm „Terminal“.
+Freiwillig: Ausprobieren geht einfacher über die Vorschau-Adresse jedes Pull Requests auf dem iPhone (`docs/betrieb.md`). Jeder Schritt ist genau ein Befehl im Programm „Terminal“.
 
 **Einmalig vorbereiten**
 

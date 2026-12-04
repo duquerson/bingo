@@ -1,0 +1,67 @@
+# Vorschau je Pull Request (Issue #21, docs/betrieb.md): Datenbankänderungen in die Testdatenbank,
+# dann die App als Vorschau unter https://pr-<nummer>-bingo.scpisteundprosecco.workers.dev. Die echte App bleibt unberührt.
+name: Vorschau
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Keine Nutzungsdaten an Cloudflare aus den Abläufen.
+env:
+  WRANGLER_SEND_METRICS: false
+
+# Zwei Läufe für denselben Pull Request nie gleichzeitig; ein angefangener Datenbankschritt wird nicht abgebrochen.
+concurrency:
+  group: vorschau-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  vorschau:
+    # Pull Requests aus fremden Kopien des Repos bekommen keine Schlüssel und keine Vorschau.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # Die Umgebung „preview“ enthält nur die Schlüssel der Testdatenbank.
+    environment: preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Die Zugangsdaten für GitHub bleiben nicht im Arbeitsordner liegen.
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Datenbankänderungen in die Testdatenbank
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: npx supabase db push --yes --remote="$SUPABASE_DB_URL"
+      - name: App bauen
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run build
+      # Lädt eine neue Fassung hoch, ohne sie zu veröffentlichen; sie ist nur unter der Vorschau-Adresse zu sehen.
+      - name: Vorschau hochladen
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0, über die Kennung festgelegt, weil die Aktion den Cloudflare-Token bekommt
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: versions upload --preview-alias pr-${{ github.event.pull_request.number }}
+      # Das Hochladen kann gelingen, ohne dass die Adresse funktioniert (z. B. wenn Vorschau-Adressen beim Worker
+      # ausgeschaltet sind). Dann soll der Lauf rot sein, statt eine tote Adresse als fertig zu melden.
+      - name: Vorschau-Adresse prüfen
+        env:
+          PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}-bingo.scpisteundprosecco.workers.dev/
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS "$PREVIEW_URL" | grep -q '<title>Bingo</title>'; then
+              echo "::notice::Vorschau: $PREVIEW_URL"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$PREVIEW_URL zeigt nicht die App (docs/betrieb.md, „Wenn etwas schiefgeht“)."
+          exit 1

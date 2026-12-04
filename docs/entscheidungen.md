@@ -6,6 +6,7 @@ Was hier steht, ist entschieden. Neue Einträge kommen mit Datum unten dazu; bes
 
 - Plattform, Anmeldung, Betrieb: 03.12.2026, Punkte 1–4 und „Technik“.
 - Arbeitsregeln: 03.12.2026, „Arbeitsweise“.
+- Hosting, Datenbanken, Veröffentlichen: 03.12.2026, „Betrieb (#2, #21)“.
 
 ## 2026-12-03 Vorklärung des Projekts
 
@@ -65,3 +66,26 @@ Technische Entscheidungen der KI beim Grundgerüst, ergänzend zu 2026-12-03, �
 3. **Symbole aus einer Vorlage:** `public/icon.svg` ist die einzige Zeichnung; die PNG-Größen erzeugt `npm run icons` mit dem WebKit aus Playwright, ohne zusätzliches Grafikpaket.
 4. **Prüfung der Zugriffsregeln** über einen Test, der in der lokalen Datenbank jede Tabelle im Schema `public` ohne eingeschaltete Row Level Security meldet. Die Datenbank-Schnittstelle der App erreicht `public` und `graphql_public`; im zweiten liegt nur der GraphQL-Zugang von Supabase, und unsere Migrationen dürfen dort keine Tabellen anlegen. Views prüft der Test nicht; wer eine View anlegt, regelt ihre Rechte im selben Pull Request.
 5. **Lokale Supabase ohne Nebendienste** (`npm run db:start`): Verwaltungsoberfläche, Bildverkleinerung, Edge Functions, Protokolle und Mail-Postfach bleiben aus, damit Start und Prüfungen schneller laufen. Ein Issue, das einen davon braucht, schaltet ihn zu.
+
+## 2026-12-03 Betrieb (#2, #21)
+
+Klärung des Betriebs mit Sebastian im Sammel-Issue #2 (Protokoll dort, Kurzform nach `grill-me`); umgesetzt in #21. Ergänzt 2026-12-03, „Technik“, Nr. 3 und 4, die das Issue zum Betrieb offen gelassen hatten. Wo was läuft: `docs/betrieb.md`.
+
+### Von Sebastian entschieden
+
+1. **Hosting bei Cloudflare:** kostenlos, kaum Grenzen, Vorschau je Pull Request (F2).
+2. **Eigene Internet-Adresse** statt einer kostenlosen Adresse des Hosters: `scpisteundprosecco.de` für den „Ski Club Piste&Prosecco“, gekauft bei INWX am 03.12.2026, verwaltet kostenlos bei Cloudflare; Bingo unter `bingo.scpisteundprosecco.de`, die Hauptadresse bleibt für die Vereinsseite (#24) frei (F3–F5).
+3. **Datenbankänderungen automatisch:** beim Pull Request in die Testdatenbank, beim Übernehmen in die echte Datenbank, danach die App; im Urlaub eine Ruhephase, in der nur Fehlerbehebungen übernommen werden (F6).
+4. **Datensicherung** nächtlich, ohne Fotos und Videos, nicht öffentlich bei Cloudflare, Löschung nach 30 Tagen; umgesetzt in #23 (F7).
+5. **NFA-02** angepasst: Die eigene Adresse kostet ca. 5–7 € im Jahr (Zustimmung 03.12.2026).
+
+### Von der KI entschieden (technisch)
+
+1. **Mailversand über Resend**, Absender `Bingo <bingo@scpisteundprosecco.de>`; umgesetzt in #22.
+2. **Cloudflare Workers mit statischen Dateien statt Cloudflare Pages:** Cloudflare richtet seine Anleitungen für neue Projekte auf Workers aus und führt Umzüge von Pages dorthin. Die App ist eine reine Sammlung von Dateien; der Worker liefert sie aus, ohne eigenes Programm (`wrangler.jsonc`).
+3. **Vorschau über eine Version mit Vorschau-Namen** (`wrangler versions upload --preview-alias pr-<nummer>`) statt der neueren „Worker Previews“: Diese sind im Dezember 2026 noch im offenen Test (Beta). Wechsel, sobald sie fertig sind.
+4. **Hochladen und Veröffentlichen aus GitHub** statt Cloudflares eigener Anbindung an GitHub: So läuft die Datenbankänderung sicher vor der App, und veröffentlicht wird nur ein Stand mit grünen Prüfungen.
+5. **Zwei Umgebungen bei GitHub** (`preview`, `production`); `production` nur für `main`. Die Datenbankänderungen laufen über die Verbindungsadresse der jeweiligen Datenbank statt über einen persönlichen Supabase-Zugangsschlüssel, denn der würde für beide Projekte gelten. So kann eine Vorschau die echte Datenbank technisch nicht erreichen. Ebenso zwei Cloudflare-Tokens: der für Vorschauen ohne Rechte an der Adresse `scpisteundprosecco.de` (nach der unabhängigen Prüfung von #21).
+6. **Datenbank zuerst, dann App:** Scheitert das Veröffentlichen dazwischen, läuft die alte App mit der neuen Datenbank. Jede Migration muss deshalb auch mit der bisherigen App funktionieren (z. B. Spalte erst hinzufügen, erst später entfernen). Eine schon hochgeladene Migration wird auch in einem offenen Pull Request nicht mehr geändert, sondern durch eine neue ergänzt, weil die Testdatenbank sie sonst nicht neu einspielt.
+7. **Zwei Supabase-Organisationen** (`SCPP`, `SCPP Test`): Die bezahlte Stufe gilt je Organisation; so kostet sie im Urlaub nur für die echte Datenbank.
+8. **Neues Paket `wrangler`** (Werkzeug von Cloudflare zum Hochladen, MIT/Apache-2.0, von Cloudflare gepflegt), fest in `package-lock.json`, damit GitHub und die KI dieselbe Fassung nutzen. Es bringt über `miniflare` eine Fassung von `ws` mit bekannter Sicherheitslücke mit; `overrides` in `package.json` hebt `ws` auf die behobene Fassung 8.23.0. Entfernen, sobald `wrangler` selbst eine behobene Fassung mitbringt.

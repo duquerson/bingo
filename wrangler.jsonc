@@ -1,0 +1,17 @@
+// Hosting bei Cloudflare (Issue #21). Wo was läuft und warum: docs/betrieb.md.
+// Die App ist eine reine Sammlung von Dateien (Ordner dist nach `npm run build`); ein eigenes Programm auf dem Server gibt es nicht.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bingo",
+  "compatibility_date": "2026-11-20",
+  "assets": {
+    "directory": "./dist",
+    // Unbekannte Pfade (z. B. ein Einladungslink /spiel/abc) zeigen die App; sie entscheidet selbst, was zu sehen ist.
+    "not_found_handling": "single-page-application"
+  },
+  // Im Betrieb nur unter der eigenen Adresse, nicht zusätzlich unter workers.dev.
+  "workers_dev": false,
+  // Vorschauen je Pull Request bekommen eigene Adressen unter workers.dev (pr-<nummer>-bingo.scpisteundprosecco.workers.dev).
+  "preview_urls": true,
+  "routes": [{ "pattern": "bingo.scpisteundprosecco.de", "custom_domain": true }]
+}

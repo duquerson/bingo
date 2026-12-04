@@ -14,7 +14,7 @@ Aus den Szenarien die Fälle, in denen die Seite anders aussieht: je Rolle (Erst
 ## 2. Erzeugen
 
 - **Bildschirmfotos:** mit Playwright gegen die lokal laufende App und die lokale Datenbank mit erfundenen Testdaten, je Fall ein Bild, gesammelt in einer HTML-Datei `lokal/vorschau-<nummer>.html` (git ignoriert `lokal/`). Die Datei öffnet sich mit Doppelklick und lädt nichts von fremden Servern.
-- **Vorschau-Link** (sobald das Hosting eingerichtet ist): Der Hoster baut zu jedem Zweig eine eigene Vorschau-Adresse. Sie läuft gegen die Testdatenbank, nie gegen die echte. So kann Sebastian es auf dem eigenen iPhone ausprobieren.
+- **Vorschau-Link:** GitHub baut zu jedem Pull Request eine eigene Vorschau-Adresse gegen die Testdatenbank, nie gegen die echte (Adresse und Ablauf: `docs/betrieb.md`). Dafür den Pull Request als Entwurf schon jetzt anlegen. So kann Sebastian es auf dem eigenen iPhone ausprobieren.
 
 ## 3. Zeigen
 
