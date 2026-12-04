@@ -105,3 +105,13 @@ Umsetzung von 2026-12-03, „Betrieb“, „Von der KI entschieden“, Nr. 1. Ei
 3. **Absender auf der Hauptadresse** `bingo@scpisteundprosecco.de`; Resend nutzt dafür nur `send.scpisteundprosecco.de` und `resend._domainkey`, die Hauptadresse bleibt für ein Vereinspostfach (#24) frei.
 4. **DMARC mit `p=none`:** Viele Postfächer, auch iCloud, stufen Mails ohne DMARC-Eintrag eher als Spam ein; `p=none` lässt dabei nichts abweisen, solange nur Resend für die Adresse verschickt.
 5. **Mail-Einstellungen von Hand in Supabase statt im Repo:** GitHub hat bewusst keinen Supabase-Zugangsschlüssel (2026-12-03, „Betrieb“, KI Nr. 5) und kann die Einstellungen deshalb nicht übertragen. Die Werte stehen in `docs/betrieb.md`, Schritt D6.
+
+## 2026-12-04 Aktuelle Bausteine der Abläufe (#29)
+
+GitHub kündigt Node.js 20 für die Bausteine der Abläufe ab (Hintergrund im Issue #29). Prüfen tut das `tests/unit/ablaeufe.test.ts`.
+
+### Von der KI entschieden (technisch)
+
+1. **Neueste Hauptfassungen** statt der jeweils ersten mit Node.js 24: `actions/checkout`, `actions/setup-node` und `actions/upload-artifact` v7, `cloudflare/wrangler-action` v4.1.3. So rückt die nächste Abkündigung möglichst weit hinter den Urlaub. Die Sprünge ändern für diese Abläufe nichts: `checkout` v7 verweigert nur noch fremden Code aus Pull Requests anderer Kopien des Repos, und `wrangler-action` v4 nutzt wie bisher das `wrangler` aus `package-lock.json`.
+2. **Bausteine, die Zugangsschlüssel bekommen, über die volle Commit-Kennung festgelegt,** Bausteine von GitHub selbst über die Hauptfassung (`@v7`). Eine Kennung kann niemand nachträglich auf anderen Code umbiegen; das zählt, wo ein Baustein den Cloudflare-Token sieht. GitHubs eigene Bausteine laufen ohnehin auf GitHubs Rechnern; über die Hauptfassung bekommen sie Sicherheitskorrekturen ohne eigenes Zutun. Bisher stand diese Regel nur als Kommentar in den Abläufen.
+3. **Jeder neue Baustein muss im Test eingetragen werden,** mit der ersten Hauptfassung für Node.js 24. So prüft jemand bewusst, womit er läuft.
