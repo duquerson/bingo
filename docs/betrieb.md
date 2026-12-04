@@ -64,7 +64,7 @@ Die Bezeichnungen der Knöpfe sind die vom Dezember 2026; die Dienste ändern si
 2. Organisation `SCPP`, Tarif „Free“, darin ein Projekt `bingo`, Region „Central EU (Frankfurt)“. Das Datenbank-Passwort mit „Generate a password“ erzeugen und im Passwort-Manager speichern.
 3. Eine zweite Organisation `SCPP Test`, Tarif „Free“, darin ein Projekt `bingo-test`, ebenfalls Frankfurt, eigenes Passwort. (Zwei Organisationen, damit die bezahlte Stufe im Urlaub nur für die echte Datenbank gilt; ein kostenloses Konto darf zwei Projekte haben.)
 4. Je Projekt oben „Connect“ → „Session pooler“ → die Verbindungsadresse kopieren (beginnt mit `postgresql://postgres.`) und darin `[YOUR-PASSWORD]` durch das Passwort aus Schritt 2 bzw. 3 ersetzen. Das ist `SUPABASE_DB_URL`.
-5. Je Projekt unter „Project Settings“ → „API Keys“ den **Publishable key** (beginnt mit `sb_publishable_`) und unter „Data API“ die **Project URL** (endet auf `.supabase.co`) kopieren.
+5. Je Projekt unter „Project Settings“ → „API Keys“ den **Publishable key** (beginnt mit `sb_publishable_`) und unter „Data API“ die **Project URL** kopieren. Gemeint ist nur die Grundadresse `https://<kennung>.supabase.co`, ohne `/rest/v1` und ohne Schrägstrich am Ende; mit einer anderen Adresse bricht das Bauen der App mit einer Meldung ab (seit #3).
 
 **C. GitHub** (im Repo `sebivtt/bingo` unter „Settings“)
 
@@ -95,9 +95,12 @@ Danach den Ablauf „Vorschau“ eines offenen Pull Requests neu starten („Act
 
    „Save changes“.
 7. Probe je Projekt: „Authentication“ → „Users“ → „Add user“ → „Send invitation“ → die eigene Mail-Adresse. Die Mail „You have been invited“ kommt von „Bingo“ im Posteingang an (in iCloud prüfen: nicht im Ordner „Werbung“ bzw. „Junk“). Den Link darin nicht öffnen; Einladungen nutzt die App nicht. Bei Resend unter „Emails“ steht die Mail als „Delivered“. Danach den Probe-Nutzer im Projekt `bingo` wieder löschen (Zeile → „…“ → „Delete user“), damit die echte Datenbank leer bleibt.
-8. **Anmelde-Mail und Rückweg in die App** (mit #3), je Supabase-Projekt. Die Werte stehen im Repo und gelten dort für die lokale Datenbank; hier werden sie von Hand übertragen, weil GitHub keinen Supabase-Zugangsschlüssel hat (`docs/entscheidungen.md`, „Mailversand (#22)“, KI Nr. 5).
-   1. „Authentication“ → „Emails“ → Reiter „Templates“ → „Confirm sign up“: „Subject“ wie in `supabase/config.jsonc` bei `"subject"`; „Body“ (Ansicht „Source“) durch den ganzen Inhalt von `supabase/templates/anmelde-code.html` ersetzen. „Save changes“. Dasselbe bei „Magic link“. (Neue Konten bekommen die erste Vorlage, bestehende die zweite; beide sind gleich.)
-   2. „Authentication“ → „Sign In / Providers“ → „Email“: „Email OTP Expiration“ und „Email OTP Length“ wie in `supabase/config.jsonc` bei `"otp_expiry"` (Sekunden) und `"otp_length"`. „Save“.
+8. **Anmelde-Mail und Rückweg in die App** (mit #3), je Supabase-Projekt. Von Hand, weil GitHub keinen Supabase-Zugangsschlüssel hat (`docs/entscheidungen.md`, „Mailversand (#22)“, KI Nr. 5). Dieselben Werte gelten für die lokale Datenbank (`supabase/config.jsonc`); ein Test meldet, wenn beide auseinanderlaufen.
+   1. „Authentication“ → „Emails“ → Reiter „Templates“ → „Confirm sign up“:
+      - „Subject“: `Dein Bingo-Code: {{ .Token }}`
+      - „Body“: oben auf die Ansicht **„Source“** umschalten (dort steht Text mit Zeichen wie `<p>`), alles darin löschen und den ganzen Inhalt der Datei `supabase/templates/anmelde-code.html` einfügen. Auf GitHub: Datei öffnen → oben rechts „Copy raw file“. Die Zeichen wie `<p>` müssen mit hinein, sonst steht die Mail in einer Zeile.
+      - „Save changes“. Dann dasselbe bei „Magic link“. Neue Konten bekommen die erste Vorlage, bestehende die zweite; beide sind gleich.
+   2. „Authentication“ → „Sign In / Providers“ → Zeile „Email“ anklicken; rechts im geöffneten Bereich „Email OTP Expiration“ auf `3600` (Sekunden, eine Stunde) und „Email OTP Length“ auf `6`. „Save“.
    3. „Authentication“ → „URL Configuration“: Im Projekt `bingo` ist „Site URL“ `https://bingo.scpisteundprosecco.de`, keine weiteren „Redirect URLs“. Im Projekt `bingo-test` ist „Site URL“ `http://localhost:5173` und unter „Redirect URLs“ steht `https://pr-*-bingo.scpisteundprosecco.workers.dev/**`. Der Link in der Mail führt so zur Vorschau zurück, von der aus der Code angefordert wurde; eine Adresse, die hier nicht steht, ersetzt Supabase durch die „Site URL“.
    4. Probe im Projekt `bingo-test` über die Vorschau eines Pull Requests: Code anfordern; die Mail „Dein Bingo-Code: …“ kommt an, Code und Link führen in die App.
 

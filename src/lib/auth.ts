@@ -47,13 +47,23 @@ export function forgetPendingSignIn() {
   storePendingSignIn(null);
 }
 
+/** Kurzer technischer Hinweis wie „404“ oder „42501“, damit Sebastian einen Fehler ohne Suche im Protokoll melden kann. */
+function technicalDetail(error: unknown): string {
+  if (typeof error !== 'object' || error === null) return 'unbekannt';
+  const { status, code, name } = error as { status?: unknown; code?: unknown; name?: unknown };
+  const parts = [status, code].filter((part) => part !== undefined && part !== null && part !== '');
+  return parts.length > 0 ? parts.join(' ') : String(name ?? 'unbekannt');
+}
+
 /** Ordnet einen Fehler einer Meldung zu; ohne Netz zählt vor allem, was das Gerät selbst meldet. */
 function messageFor(error: unknown, fallback: string): string {
   const offline =
     !navigator.onLine ||
     isAuthRetryableFetchError(error) ||
     (error instanceof Error && /fetch|network|load failed/i.test(error.message));
-  return offline ? MESSAGES.offline : fallback;
+  if (offline) return MESSAGES.offline;
+  // Nur bei der allgemeinen Meldung; die übrigen sagen schon, was los ist.
+  return fallback === MESSAGES.failed ? `${fallback}\nTechnischer Hinweis: ${technicalDetail(error)}` : fallback;
 }
 
 /** Ergebnis einer Aktion: `null` heißt gelungen, sonst der anzuzeigende Satz. */

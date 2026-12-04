@@ -105,6 +105,8 @@ body {
 
 .page .message {
   margin: 0;
+  /* Der technische Hinweis steht in einer eigenen Zeile. */
+  white-space: pre-line;
   font-size: 1rem;
   color: var(--color-error);
 }
