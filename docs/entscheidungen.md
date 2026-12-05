@@ -169,6 +169,8 @@ NFA-05 neu in `docs/anforderungen.md` (Wortlaut von Sebastian am 04.12.2026 im I
 
 BRT-05 bekommt in `docs/anforderungen.md` den Satz „Titel und Enddatum bleiben änderbar, solange das Spiel läuft.“ (von Sebastian am 04.12.2026 freigegeben, Frage 10 im Protokoll von #4). Klärung und Szenarien im Issue #32.
 
+Nachtrag aus der Vorschau (05.12.2026): Ein Feld kann mehrere erlaubte Nachweise haben, einer davon genügt. BRT-04 bekommt dafür einen neuen Wortlaut (von Sebastian am 05.12.2026 freigegeben, Frage 5 im „Protokoll der Klärung (05.12.2026)“ in #32). Die Voreinstellung in #32 sind vier Häkchen; je Feld folgt in #33, das Abhaken mit mehreren erlaubten Nachweisen in #50.
+
 ### Von der KI entschieden (technisch)
 
 1. **Zwei Tabellen, `games` und `players`.** Ein Spiel sehen nur seine Mitspieler, ändern und löschen nur der Ersteller; das prüft die Datenbank (Zugriffsregeln, dazu Rechte nur an einzelnen Spalten). Den Ersteller trägt die Datenbank beim Anlegen selbst als Mitspieler ein. Weitere Mitspieler kommen erst mit dem Einladen (#36) dazu; bis dahin kann niemand über die Schnittstelle jemanden eintragen. Anzeigenamen der Mitspieler zeigt #32 noch nicht; wer sie sehen darf, regelt #36.
@@ -184,3 +186,4 @@ BRT-05 bekommt in `docs/anforderungen.md` den Satz „Titel und Enddatum bleiben
 11. **Rückfrage beim Löschen als Hinweisfenster des Geräts** (`confirm`), wie auf dem iPhone üblich, statt eines eigenen Fensters.
 12. **Wer sein Konto löscht, löscht seine Spiele mit,** auch für die Mitspieler; so bleibt kein Spiel ohne Ersteller zurück. Steht in `docs/betrieb.md`, „Konto auf Wunsch löschen“; ob das so bleiben soll, klären #27 und #45.
 13. **Datenschutzerklärung der Vereinsseite nicht betroffen:** Ihr Abschnitt „Bingo“ (Stand 04.12.2026) nennt schon die Spielstände, sichtbar für alle Mitspieler eines Spiels, bei Supabase in Frankfurt, gespeichert bis zur Bitte um Löschung. Titel und Einstellungen eines Spiels gehören dazu; neue Dienste, Orte, Fristen oder Empfänger kommen nicht hinzu.
+14. **Voreinstellung als Liste in einer Spalte** (`default_proof_types`) statt vier Ja/Nein-Spalten: Die Datenbank prüft die Regeln aus der Klärung selbst („Keiner“ nur allein, mindestens eins, nichts doppelt). Eigene Migration, weil die erste schon in der Testdatenbank ist; die alte Spalte fällt dort gleich weg, weil sie nie in der echten Datenbank war. Beim Übertragen der alten Werte ist die Sperre nach dem Start kurz aus, sonst bräche die Migration an gestarteten Spielen ab.

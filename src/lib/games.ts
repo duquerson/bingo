@@ -13,14 +13,14 @@ type GameRow = {
   free_cell: boolean;
   shuffle_per_player: boolean;
   tasks_visible_before_start: boolean;
-  default_proof_type: ProofType;
+  default_proof_types: ProofType[];
   ends_on: string | null;
   started_at: string | null;
   created_at: string;
 };
 
 const COLUMNS =
-  'id, creator_id, title, size, free_cell, shuffle_per_player, tasks_visible_before_start, default_proof_type, ends_on, started_at, created_at';
+  'id, creator_id, title, size, free_cell, shuffle_per_player, tasks_visible_before_start, default_proof_types, ends_on, started_at, created_at';
 
 function fromRow(row: GameRow): Game {
   return {
@@ -31,7 +31,7 @@ function fromRow(row: GameRow): Game {
     freeCell: row.free_cell,
     shufflePerPlayer: row.shuffle_per_player,
     tasksVisibleBeforeStart: row.tasks_visible_before_start,
-    defaultProofType: row.default_proof_type,
+    defaultProofTypes: row.default_proof_types,
     endsOn: row.ends_on,
     startedAt: row.started_at,
     createdAt: row.created_at,
@@ -45,7 +45,7 @@ function toRow(settings: Partial<GameSettings>): Partial<GameRow> {
   if (settings.freeCell !== undefined) row.free_cell = settings.freeCell;
   if (settings.shufflePerPlayer !== undefined) row.shuffle_per_player = settings.shufflePerPlayer;
   if (settings.tasksVisibleBeforeStart !== undefined) row.tasks_visible_before_start = settings.tasksVisibleBeforeStart;
-  if (settings.defaultProofType !== undefined) row.default_proof_type = settings.defaultProofType;
+  if (settings.defaultProofTypes !== undefined) row.default_proof_types = settings.defaultProofTypes;
   if (settings.endsOn !== undefined) row.ends_on = settings.endsOn;
   return row;
 }

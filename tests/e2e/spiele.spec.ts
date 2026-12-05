@@ -346,7 +346,8 @@ test.describe('mehrere Nachweise (Nachtrag vom 05.12.2026)', () => {
     await page.reload();
     await openGame(page, 'Skiurlaub 2027');
     await context.setOffline(true);
-    await proof(page, 'Video').check();
+    // Antippen statt check(): Das Häkchen springt so schnell zurück, dass check() das als Fehlschlag wertet.
+    await proof(page, 'Video').click();
     await expect(page.getByRole('alert')).toHaveText(OFFLINE);
     await expect.poll(() => checkedProofs(page)).toEqual(['Keiner']);
     await context.setOffline(false);

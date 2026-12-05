@@ -3,6 +3,7 @@ import {
   PROOF_TYPE_LABELS,
   canHaveFreeCell,
   tasksNeeded,
+  toggleProofType,
   type GameSettings,
   type ProofType,
 } from '../lib/gameRules';
@@ -146,19 +147,21 @@ function BoardFields({ settings, editable, message, onChange }: Props) {
         disabled={locked}
         onChange={(tasksVisibleBeforeStart) => onChange({ tasksVisibleBeforeStart })}
       />
-      <label htmlFor="game-proof">Nachweis für neue Felder</label>
-      <select
-        id="game-proof"
-        value={settings.defaultProofType}
-        disabled={locked}
-        onChange={(event) => onChange({ defaultProofType: event.target.value as ProofType })}
-      >
-        {Object.entries(PROOF_TYPE_LABELS).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
+      <fieldset className="proof-types" disabled={locked}>
+        <legend>Nachweis für neue Felder</legend>
+        {(Object.entries(PROOF_TYPE_LABELS) as [ProofType, string][]).map(([type, label]) => (
+          <label key={type} className="switch">
+            <input
+              type="checkbox"
+              checked={settings.defaultProofTypes.includes(type)}
+              onChange={(event) =>
+                onChange({ defaultProofTypes: toggleProofType(settings.defaultProofTypes, type, event.target.checked) })
+              }
+            />
+            <span>{label}</span>
+          </label>
         ))}
-      </select>
+      </fieldset>
       {message?.field === 'settings' && <Alert id="settings-message" text={message.text} />}
     </>
   );

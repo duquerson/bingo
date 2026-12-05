@@ -357,6 +357,24 @@ input[type='date']::-webkit-date-and-time-value {
   accent-color: var(--violet-strong);
 }
 
+/* Häkchen für den Nachweis (#32, Nachtrag): eine Gruppe ohne eigenen Rahmen, Überschrift wie die übrigen Feldnamen. */
+.proof-types {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.proof-types legend {
+  margin-bottom: var(--space-s);
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
 /* Zurück: klein und oben links, wie auf dem iPhone üblich. */
 button.back {
   width: auto;

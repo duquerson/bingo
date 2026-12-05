@@ -4,10 +4,10 @@
 /** Wählbare Brettgrößen (BRT-01). */
 export const BOARD_SIZES = [3, 4, 5, 6, 7] as const;
 
-/** Nachweis eines Felds (BRT-04); hier nur die Voreinstellung für neue Felder. */
+/** Nachweis eines Felds (BRT-04); hier nur die Voreinstellung für neue Felder, als Liste (Nachtrag vom 05.12.2026). */
 export type ProofType = 'none' | 'photo' | 'video' | 'confirmation';
 
-/** Anzeige der Nachweise, in der Reihenfolge des Issues. */
+/** Anzeige der Nachweise, in der Reihenfolge der Häkchen (Issue #32, Nachtrag vom 05.12.2026). */
 export const PROOF_TYPE_LABELS: Record<ProofType, string> = {
   none: 'Keiner',
   photo: 'Foto',
@@ -22,7 +22,8 @@ export type GameSettings = {
   freeCell: boolean;
   shufflePerPlayer: boolean;
   tasksVisibleBeforeStart: boolean;
-  defaultProofType: ProofType;
+  /** „Keiner“ allein oder eins bis drei aus Foto, Video, Bestätigung; einer davon genügt (BRT-04). */
+  defaultProofTypes: ProofType[];
   endsOn: string | null;
 };
 
@@ -39,7 +40,7 @@ export const NEW_GAME: GameSettings = {
   freeCell: false,
   shufflePerPlayer: true,
   tasksVisibleBeforeStart: false,
-  defaultProofType: 'none',
+  defaultProofTypes: ['none'],
   endsOn: null,
 };
 
@@ -150,7 +151,15 @@ export function editableParts(
   };
 }
 
-/** Gerüst für den Nachtrag vom 05.12.2026 (mehrere Nachweise); die Umsetzung folgt nach den Tests. */
-export const toggleProofType: (current: ProofType[], type: ProofType, checked: boolean) => ProofType[] = () => {
-  throw new Error('noch nicht umgesetzt');
-};
+const PROOF_ORDER: ProofType[] = ['none', 'photo', 'video', 'confirmation'];
+
+/**
+ * Ein Häkchen der Voreinstellung setzen oder wegnehmen (Szenarien N2, N3, N7): „Keiner“ nimmt die anderen weg und
+ * umgekehrt; ist keins mehr übrig, gilt wieder „Keiner“. Die Reihenfolge ist immer die der Häkchen.
+ */
+export function toggleProofType(current: ProofType[], type: ProofType, checked: boolean): ProofType[] {
+  if (type === 'none') return ['none'];
+  const others = current.filter((entry) => entry !== 'none' && entry !== type);
+  const next = checked ? [...others, type] : others;
+  return next.length === 0 ? ['none'] : PROOF_ORDER.filter((entry) => next.includes(entry));
+}
