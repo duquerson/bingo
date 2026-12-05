@@ -149,3 +149,8 @@ export function editableParts(
     delete: creator && status === 'preparation',
   };
 }
+
+/** Gerüst für den Nachtrag vom 05.12.2026 (mehrere Nachweise); die Umsetzung folgt nach den Tests. */
+export const toggleProofType: (current: ProofType[], type: ProofType, checked: boolean) => ProofType[] = () => {
+  throw new Error('noch nicht umgesetzt');
+};
