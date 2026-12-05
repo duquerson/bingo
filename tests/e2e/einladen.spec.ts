@@ -51,10 +51,10 @@ async function tomsGame(fields: Record<string, unknown> = {}): Promise<{ gameId:
   return { gameId, code: await codeOf(gameId), tomId };
 }
 
-/** Die Seite eines Spiels ist offen. */
+/** Die Seite eines Spiels ist offen; vor dem Start sehen Mitspieler statt des Bretts „Tom bereitet das Brett noch vor.“ */
 async function expectGamePage(page: Page, title = 'Skiurlaub 2027') {
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-  await expect(page.getByTestId('brett')).toBeVisible();
+  await expect(page.getByText('Einstellungen')).toBeVisible();
 }
 
 async function expectNoSideScroll(page: Page) {
@@ -161,6 +161,7 @@ test.describe('beitreten (erlaubt)', () => {
     await createAccount(email, 'Ben');
     await page.getByLabel('Deine Mail-Adresse').fill(email);
     await page.getByRole('button', { name: 'Code schicken' }).click();
+    await expect(page.getByLabel('Code', { exact: true })).toBeVisible();
     await page.reload();
     await page.getByLabel('Code', { exact: true }).fill((await latestMail(email)).code);
     await page.getByRole('button', { name: 'Anmelden' }).click();
