@@ -147,3 +147,35 @@ export async function createGameFor(creatorId: string, fields: Record<string, un
   if (error) throw error;
   return (data as { id: string }).id;
 }
+
+// --- Aufgaben (Issue #33).
+
+/** Eine Aufgabe, wie sie in der Datenbank steht; ohne Feld (`row_index` leer) „Nicht mehr auf dem Brett“. */
+export type TaskRow = {
+  row_index: number | null;
+  column_index: number | null;
+  text: string;
+  keyword?: string | null;
+  proof_types?: string[];
+};
+
+/** Trägt als Verwaltung Aufgaben in ein Spiel ein, als hätte der Ersteller sie in der App eingetragen. */
+export async function addTasks(gameId: string, tasks: TaskRow[]): Promise<void> {
+  const rows = tasks.map((task) => ({ proof_types: ['none'], ...task, game_id: gameId }));
+  const { error } = await adminClient().from('tasks').insert(rows);
+  if (error) throw error;
+}
+
+/** Ein ganzes Brett der Größe `size`, Feld für Feld „Aufgabe 1“, „Aufgabe 2“ …, ohne das Freifeld. */
+export function fullBoard(size: number, { freeCell = false, keyword = true } = {}): TaskRow[] {
+  const tasks: TaskRow[] = [];
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      const middle = Math.floor(size / 2);
+      if (freeCell && row === middle && column === middle) continue;
+      const number = row * size + column + 1;
+      tasks.push({ row_index: row, column_index: column, text: `Aufgabe ${number}`, keyword: keyword ? `Wort ${number}` : null });
+    }
+  }
+  return tasks;
+}

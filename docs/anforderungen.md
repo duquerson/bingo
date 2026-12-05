@@ -93,6 +93,7 @@ Einzelheiten (Wortlaut, Grenzfälle) klärt `grill-me` je Issue; sie stehen dann
 | Brett | Die Felder eines Spiels in fester Größe. | `board` |
 | Feld | Eine Zelle des Bretts mit einer Aufgabe. | `cell` |
 | Aufgabe | Der Text eines Felds, z. B. „Kopfstand mit Skiern“. | `task` |
+| Stichwort | Kurzform einer Aufgabe, die bei 6×6 und 7×7 auf dem Feld steht (SPL-06). | `keyword` |
 | Ersteller | Wer das Spiel angelegt hat; spielt mit. | `creator` |
 | Mitspieler | Jede Person im Spiel, der Ersteller eingeschlossen. | `player` |
 | Nachweis | Was ein Feld zum Abhaken verlangt: keiner, Foto, Video, Bestätigung. | `proof_type` |

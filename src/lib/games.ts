@@ -63,7 +63,7 @@ function gameMessage(error: unknown): string {
  * „kein Netz“, gibt es die Meldung sofort: Supabase wiederholt Leseabfragen sonst rund 7 Sekunden lang. Bei
  * wackligem Netz, das das Gerät noch als verbunden meldet, helfen diese Wiederholungen dagegen.
  */
-async function run<T>(query: () => PromiseLike<{ data: T; error: unknown }>): Promise<{ data: T | null; error: ActionResult }> {
+export async function run<T>(query: () => PromiseLike<{ data: T; error: unknown }>): Promise<{ data: T | null; error: ActionResult }> {
   if (!navigator.onLine) return { data: null, error: MESSAGES.offline };
   try {
     const { data, error } = await query();

@@ -23,6 +23,8 @@ type Props = {
   onTitleDone: () => void;
   /** Frühester erlaubter Tag für das Enddatum (morgen), als `JJJJ-MM-TT`. */
   minEndDate: string;
+  /** Kleine Brettvorschau unter der Größe; bei einem bestehenden Spiel steht stattdessen das Brett selbst darüber (#33). */
+  showBoardPreview?: boolean;
 };
 
 function Alert({ id, text }: { id: string; text: string }) {
@@ -33,7 +35,7 @@ function Alert({ id, text }: { id: string; text: string }) {
   );
 }
 
-/** Kleine Vorschau des Bretts: zeigt die Größe und „Frei“ in der Mitte (Szenario A3); Aufgaben kommen mit #33. */
+/** Kleine Vorschau des Bretts beim Anlegen: zeigt die Größe und „Frei“ in der Mitte (Szenario A3). */
 export function BoardPreview({ size, freeCell }: { size: number; freeCell: boolean }) {
   const middle = Math.floor((size * size) / 2);
   return (
@@ -109,7 +111,7 @@ function EndDateField({ settings, editable, message, onChange, minEndDate }: Pro
 }
 
 /** Größe, Freifeld, die beiden Schalter und die Voreinstellung für den Nachweis; nach dem Start gesperrt. */
-function BoardFields({ settings, editable, message, onChange }: Props) {
+function BoardFields({ settings, editable, message, onChange, showBoardPreview = true }: Props) {
   const locked = !editable.settings;
   return (
     <>
@@ -128,7 +130,7 @@ function BoardFields({ settings, editable, message, onChange }: Props) {
           <option key={size} value={size}>{`${size}×${size}`}</option>
         ))}
       </select>
-      <BoardPreview size={settings.size} freeCell={settings.freeCell} />
+      {showBoardPreview && <BoardPreview size={settings.size} freeCell={settings.freeCell} />}
       <Switch
         label="Freifeld in der Mitte"
         checked={settings.freeCell}

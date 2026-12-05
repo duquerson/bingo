@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { Task } from '../lib/boardRules';
 import { deleteGame, loadGame, updateGame } from '../lib/games';
 import {
   GAME_MESSAGES,
@@ -9,6 +10,8 @@ import {
   type Game,
   type GameSettings,
 } from '../lib/gameRules';
+import { loadTasks } from '../lib/tasks';
+import { BoardSection } from './BoardSection';
 import { GameSettingsFields, type FieldMessage } from './GameSettingsFields';
 import { Eyebrow, WorkScreen } from './Layout';
 
@@ -99,8 +102,18 @@ function pick(game: Game, change: Partial<GameSettings>): Partial<GameSettings> 
   return Object.fromEntries(Object.keys(change).map((key) => [key, game[key as keyof GameSettings]]));
 }
 
-/** Einstellungen eines geladenen Spiels; nur der Ersteller ändert, Mitspieler sehen sie gesperrt (Szenario V1). */
-function GameSettingsCard({ game, userId, onSaved, onBack, onDeleted }: { game: Game; onSaved: (game: Game) => void } & Omit<Props, 'gameId'>) {
+/**
+ * Brett und Einstellungen eines geladenen Spiels; nur der Ersteller ändert, Mitspieler sehen die Einstellungen
+ * gesperrt (Szenario V1) und das Brett nur lesend (#33).
+ */
+function GameSettingsCard({
+  game,
+  tasks,
+  userId,
+  onSaved,
+  onBack,
+  onDeleted,
+}: { game: Game; tasks: Task[]; onSaved: (game: Game) => void } & Omit<Props, 'gameId'>) {
   const now = new Date();
   const editable = editableParts(game, userId, now);
   const { draft, setDraft, message, setMessage, change, titleDone, saveTyped } = useAutoSave(game, onSaved);
@@ -123,6 +136,7 @@ function GameSettingsCard({ game, userId, onSaved, onBack, onDeleted }: { game: 
         Zurück
       </button>
       <h1>{game.title}</h1>
+      <BoardSection game={game} initialTasks={tasks} userId={userId} size={draft.size} freeCell={draft.freeCell} />
       <Eyebrow>Einstellungen</Eyebrow>
       <form
         className="card"
@@ -140,6 +154,7 @@ function GameSettingsCard({ game, userId, onSaved, onBack, onDeleted }: { game: 
           onTitleInput={(title) => setDraft((current) => ({ ...current, title }))}
           onTitleDone={titleDone}
           minEndDate={firstAllowedEndDate(now)}
+          showBoardPreview={false}
         />
       </form>
       {editable.delete && (
@@ -151,20 +166,25 @@ function GameSettingsCard({ game, userId, onSaved, onBack, onDeleted }: { game: 
   );
 }
 
-/** Einstellungen eines Spiels (Issue #32): laden, dann anzeigen; ohne Netz Meldung mit „Nochmal versuchen“. */
+/** Ein Spiel (Issues #32, #33): laden, dann Brett und Einstellungen; ohne Netz Meldung mit „Nochmal versuchen“. */
 export function GamePage({ gameId, ...props }: Props) {
   const [game, setGame] = useState<Game | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    void loadGame(gameId).then((result) => {
+    // Spiel und Aufgaben zusammen, damit die Seite erst erscheint, wenn beides da ist; sonst gäbe es ohne Netz zwei
+    // Meldungen auf einmal.
+    void Promise.all([loadGame(gameId), loadTasks(gameId)]).then(([result, loaded]) => {
       if (!active) return;
-      setGame(result.game);
+      const failed = result.error ?? loaded.error;
+      setGame(failed ? null : result.game);
+      setTasks(loaded.tasks);
       // Ein Spiel, das es nicht (mehr) gibt oder das man nicht sehen darf, führt zurück zu „Meine Spiele“.
-      if (!result.game && !result.error) props.onBack();
-      setError(result.error);
+      if (!result.game && !failed) props.onBack();
+      setError(failed);
     });
     return () => {
       active = false;
@@ -173,7 +193,7 @@ export function GamePage({ gameId, ...props }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onBack ändert sich bei jedem Zeichnen, lädt aber nichts Neues
   }, [gameId, attempt]);
 
-  if (game) return <GameSettingsCard key={game.id} game={game} onSaved={setGame} {...props} />;
+  if (game) return <GameSettingsCard key={game.id} game={game} tasks={tasks} onSaved={setGame} {...props} />;
   return (
     <WorkScreen>
       <button type="button" className="back" onClick={props.onBack}>
