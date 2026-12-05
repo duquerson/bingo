@@ -166,6 +166,16 @@ describe('Tom füllt das Brett (erlaubt)', () => {
     expect((await taskAt(id, 0, 0))?.proof_types).toEqual(['photo', 'confirmation']);
   });
 
+  it('ein gelöschtes Konto nimmt seine Spiele samt Aufgaben mit, auch ein laufendes (docs/betrieb.md)', async () => {
+    const benId = await createAccount(uniqueEmail('ben'), 'Ben');
+    const id = await createGameFor(benId);
+    await addTasks(id, [LIFT]);
+    await startGame(id);
+    const { error } = await adminClient().auth.admin.deleteUser(benId);
+    expect(error).toBeNull();
+    expect(await tasksInDatabase(id)).toEqual([]);
+  });
+
   it('wer ein Spiel löscht, löscht seine Aufgaben mit', async () => {
     const id = await tomsGame();
     await addTasks(id, [LIFT]);
