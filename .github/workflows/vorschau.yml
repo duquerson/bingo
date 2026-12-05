@@ -57,7 +57,7 @@ jobs:
           PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}-bingo.scpisteundprosecco.workers.dev/
         run: |
           for attempt in 1 2 3 4 5 6; do
-            if curl -fsS "$PREVIEW_URL" | grep -q '<title>Bingo</title>'; then
+            if curl -fsS "$PREVIEW_URL" | grep -q '<title>Pisten-Bingo</title>'; then
               echo "::notice::Vorschau: $PREVIEW_URL"
               exit 0
             fi

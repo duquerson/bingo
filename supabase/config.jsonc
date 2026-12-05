@@ -290,11 +290,11 @@
       // beide sind gleich. Im Betrieb trägt Sebastian denselben Text von Hand ein (docs/betrieb.md, Schritt D8).
       "template": {
         "confirmation": {
-          "subject": "Dein Bingo-Code: {{ .Token }}",
+          "subject": "Dein Pisten-Bingo-Code: {{ .Token }}",
           "content_path": "./supabase/templates/anmelde-code.html"
         },
         "magic_link": {
-          "subject": "Dein Bingo-Code: {{ .Token }}",
+          "subject": "Dein Pisten-Bingo-Code: {{ .Token }}",
           "content_path": "./supabase/templates/anmelde-code.html"
         }
       },

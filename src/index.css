@@ -1,24 +1,63 @@
+/*
+ * Erscheinungsbild im Vereinsstil (Issue #38, NFA-05). Einzige Stelle für Farben, Schriften, Abstände und Rundungen;
+ * wofür welche Farbe steht und welche Lesbarkeitsregeln gelten: docs/gestaltung.md.
+ */
 :root {
-  --color-text: #0f172a;
-  --color-background: #ffffff;
-  --color-accent: #1d4ed8;
-  --color-button: #1d4ed8;
-  --color-muted: #94a3b8;
-  --color-error: #b91c1c;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: var(--color-text);
-  background: var(--color-background);
+  /* Vereinsfarben aus der Präsentation „Saisonauftakt 2026/27“. */
+  --violet: #616bf9;
+  /* Minimal dunkler, damit kleine weiße Schrift auf Knöpfen lesbar ist (Klärung im Issue #38, Nr. 1). */
+  --violet-strong: #5560ee;
+  --navy: #1e2050;
+  --sun: #f4c95d;
+  --lavender: #c9cbf5;
+  --snow: #f5f6ff;
+  --white: #ffffff;
+  --navy-card: #2c2f6b;
+  --error-on-light: #b91c1c;
+  --error-on-dark: #fca5a5;
+
+  /* Rollen der Farben in heller Darstellung; die dunkle tauscht unten nur diese. */
+  --color-page: var(--snow);
+  --color-card: var(--white);
+  --color-text: var(--navy);
+  --color-link: var(--violet-strong);
+  --color-line: var(--lavender);
+  --color-error: var(--error-on-light);
+
+  /* Bis Anton geladen ist (oder ohne Netz), steht die Systemschrift; die Schrift selbst: src/main.tsx. */
+  --font-display: 'Anton', -apple-system, system-ui, sans-serif;
+  --font-text: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* Alles in rem: So wächst die App mit der Schriftgröße aus den iPhone-Einstellungen mit. */
+  --space-xs: 0.25rem;
+  --space-s: 0.5rem;
+  --space-m: 0.75rem;
+  --space-l: 1rem;
+  --space-xl: 1.5rem;
+  --space-xxl: 3rem;
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+  --content-width: 30rem;
+
+  color-scheme: light dark;
   -webkit-text-size-adjust: 100%;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-text: #f1f5f9;
-    --color-background: #0f172a;
-    --color-accent: #93c5fd;
-    --color-button: #2563eb;
-    --color-muted: #475569;
-    --color-error: #fca5a5;
+    --color-page: var(--navy);
+    --color-card: var(--navy-card);
+    --color-text: var(--white);
+    --color-link: var(--lavender);
+    --color-line: var(--navy-card);
+    --color-error: var(--error-on-dark);
+  }
+}
+
+/* Nur auf iPhone und iPad: Grundschrift nach der Einstellung „Textgröße“ (G2). Auf dem Mac wäre sie zu klein. */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
   }
 }
 
@@ -28,87 +67,12 @@
 
 body {
   margin: 0;
-}
-
-.page {
-  /* Abstand zur Notch und zum unteren Rand, wenn die App ohne Adressleiste läuft. */
-  padding: calc(env(safe-area-inset-top) + 48px) calc(env(safe-area-inset-right) + 24px)
-    calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px);
-  max-width: 480px;
-  margin: 0 auto;
-}
-
-/* Folgt die Fußzeile, hält sie den Abstand zum unteren Rand; sonst zählte er doppelt (unabhängige Prüfung zu #26, B2). */
-.page:has(+ .legal) {
-  padding-bottom: 24px;
-}
-
-.page h1 {
-  margin: 0 0 24px;
-  font-size: 2.5rem;
-  color: var(--color-accent);
-  overflow-wrap: anywhere;
-}
-
-.page form h1 {
-  font-size: 1.75rem;
-}
-
-.page p {
-  margin: 0 0 16px;
-  font-size: 1.125rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.page form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.page label {
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-/* Mindestens 16px Schrift, sonst vergrößert Safari auf dem iPhone die Seite beim Tippen ins Feld. */
-.page input {
-  font: inherit;
-  font-size: 1.25rem;
-  padding: 12px 14px;
-  border: 1px solid var(--color-muted);
-  border-radius: 12px;
+  font-family: var(--font-text);
   color: var(--color-text);
-  background: var(--color-background);
-  width: 100%;
+  background: var(--color-page);
 }
 
-.page button {
-  font: inherit;
-  font-size: 1.125rem;
-  font-weight: 600;
-  padding: 14px;
-  border: none;
-  border-radius: 12px;
-  color: #ffffff;
-  background: var(--color-button);
-  width: 100%;
-}
-
-.page button.secondary {
-  display: block;
-  margin-top: 8px;
-  color: var(--color-accent);
-  background: transparent;
-}
-
-.page button:disabled {
-  opacity: 0.5;
-}
-
-/* Wie auf der Vereinsseite: Die Seite füllt mindestens den Bildschirm, damit die Fußzeile immer ganz unten steht. */
+/* Die Seite füllt mindestens den Bildschirm, damit die Fußzeile immer ganz unten steht (#26). */
 #root {
   display: flex;
   flex-direction: column;
@@ -120,16 +84,231 @@ body {
   width: 100%;
 }
 
-/* Fußzeile wie auf der Vereinsseite: dezenter Strich darüber, kleinere Schrift, Copyright und Links nebeneinander. */
-/* Breiter als der Inhalt (480px), so breit wie der Inhalt der Vereinsseite (40rem): Sonst passen Copyright und Links mit
-   breiteren Schriften (z. B. Safari) nicht nebeneinander. */
+h1,
+p {
+  overflow-wrap: anywhere;
+}
+
+/* --- Blauviolette Seiten: Startseite, Anmeldung, Meldungen beim Start --- */
+
+.screen-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Unter der Uhrzeit des iPhones weiter blauviolett (index.html: Statusleiste durchsichtig). */
+  padding-top: calc(env(safe-area-inset-top) + var(--space-xxl));
+  background: var(--violet);
+}
+
+.brand-head,
+.brand-body {
+  width: 100%;
+  max-width: var(--content-width);
+  padding: 0 calc(env(safe-area-inset-right) + var(--space-xl)) 0 calc(env(safe-area-inset-left) + var(--space-xl));
+}
+
+.brand-head {
+  text-align: center;
+}
+
+.logo {
+  display: block;
+  width: 9rem;
+  height: auto;
+  margin: 0 auto var(--space-l);
+}
+
+/* Weiß auf Blauviolett nur so groß, dass es nach WCAG als große Schrift zählt (docs/gestaltung.md). */
+.brand-title {
+  margin: 0 0 var(--space-xl);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--white);
+}
+
+/* Die Bergkette schließt den blauvioletten Bereich ab und läuft in den Grund der Fußzeile über; nie hinter Text. */
+.mountains {
+  display: block;
+  width: 100%;
+  height: 5rem;
+  margin-top: auto;
+  padding-top: var(--space-xxl);
+  box-sizing: content-box;
+}
+
+.mountains-back {
+  fill: var(--lavender);
+  opacity: 0.45;
+}
+
+.mountains-front {
+  fill: var(--color-page);
+}
+
+/* --- Arbeitsbildschirme: blauvioletter Kopf, heller Grund, Karten --- */
+
+.topbar {
+  padding: calc(env(safe-area-inset-top) + var(--space-m)) calc(env(safe-area-inset-right) + var(--space-xl))
+    var(--space-m) calc(env(safe-area-inset-left) + var(--space-xl));
+  background: var(--violet);
+}
+
+/* 1,75rem: auch bei der kleinsten Textgröße des iPhones (14 px) noch große Schrift nach WCAG. */
+.topbar-title {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--white);
+}
+
+.screen-work {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-xl) calc(env(safe-area-inset-right) + var(--space-xl)) var(--space-xl)
+    calc(env(safe-area-inset-left) + var(--space-xl));
+}
+
+.screen-work h1 {
+  margin: 0 0 var(--space-xl);
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+/* --- Bausteine --- */
+
+.card {
+  width: 100%;
+  margin-bottom: var(--space-l);
+  padding: var(--space-xl);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  background: var(--color-card);
+  box-shadow: 0 0.25rem 1.25rem color-mix(in srgb, var(--navy) 15%, transparent);
+}
+
+.card h1 {
+  margin: 0 0 var(--space-s);
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.card p {
+  margin: 0 0 var(--space-l);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+/* Kleine, gesperrte Großbuchstaben über einem Abschnitt. */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  margin: 0 0 var(--space-m);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.card .eyebrow {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+/* Nummerierter Kreis; auf Gelb immer Nachtblau. */
+.step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  color: var(--navy);
+  background: var(--sun);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+label {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* Felder immer weiß (S2). Mindestens 16 px Schrift, sonst vergrößert Safari die Seite beim Tippen ins Feld. */
+input {
+  width: 100%;
+  padding: var(--space-m) 0.875rem;
+  border: 2px solid var(--violet-strong);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 1.25rem;
+  color: var(--navy);
+  background: var(--white);
+}
+
+button {
+  width: 100%;
+  padding: 0.875rem;
+  border: none;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--violet-strong);
+}
+
+button.secondary {
+  display: block;
+  margin-top: var(--space-s);
+  font-weight: 600;
+  color: var(--color-link);
+  background: transparent;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+.message {
+  /* Der technische Hinweis steht in einer eigenen Zeile. */
+  white-space: pre-line;
+  color: var(--color-error);
+}
+
+.card .message {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* Meldung ohne Formular, z. B. beim Start ohne Netz: Abstand zum Knopf darunter. */
+.card > .message {
+  margin-bottom: var(--space-l);
+}
+
+/* --- Fußzeile wie auf der Vereinsseite (#26) --- */
+
+/* So breit wie der Inhalt der Vereinsseite (40rem): Sonst passen Copyright und Links in Safari nicht nebeneinander. */
 .legal {
   width: 100%;
   max-width: 40rem;
-  margin: 24px auto 0;
-  padding: 16px calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px)
-    calc(env(safe-area-inset-left) + 24px);
-  border-top: 1px solid var(--color-muted);
+  margin: var(--space-xl) auto 0;
+  padding: var(--space-l) calc(env(safe-area-inset-right) + var(--space-xl))
+    calc(env(safe-area-inset-bottom) + var(--space-xl)) calc(env(safe-area-inset-left) + var(--space-xl));
+  border-top: 1px solid var(--color-line);
   font-size: 0.9rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -137,18 +316,15 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px 24px;
+  gap: var(--space-s) var(--space-xl);
+}
+
+/* Direkt unter der Bergkette braucht es keinen Abstand: Die Berge laufen schon in den Grund über. */
+.screen-brand + .legal {
+  margin-top: 0;
 }
 
 .legal a {
-  color: var(--color-accent);
+  color: var(--color-link);
   text-underline-offset: 0.15em;
-}
-
-.page .message {
-  margin: 0;
-  /* Der technische Hinweis steht in einer eigenen Zeile. */
-  white-space: pre-line;
-  font-size: 1rem;
-  color: var(--color-error);
 }

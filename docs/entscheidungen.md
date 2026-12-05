@@ -149,3 +149,18 @@ Folge für dieses Repo: Ändert eine Entscheidung hier, welche Daten Bingo speic
 ## 2026-12-05 Datenschutzerklärung der Vereinsseite nachziehen (#44)
 
 Die Datenschutzerklärung für Bingo steht nur auf der Vereinsseite (Eintrag 2026-12-04, „Datenschutz und Impressum (#26)“). Damit Spielende dort nichts Falsches über ihre Daten lesen, ist die dort genannte Folge jetzt eine feste Arbeitsregel; sie erweitert sie um „wer die Daten sieht“ und darum, dass das Issue in `sebivtt/scpp-homepage` vorher angelegt und hier als Abhängigkeit genannt wird. Wortlaut der Regel: `CLAUDE.md`, Abschnitt „Datenschutz und Sicherheit“. Die Vorlage für Pull Requests und Punkt 2 der unabhängigen Prüfung verweisen darauf (Klärung im Issue #44, 04.12.2026, nach `sebivtt/scpp-homepage#3`, F8).
+
+## 2026-12-05 Erscheinungsbild (#38)
+
+NFA-05 neu in `docs/anforderungen.md` (Wortlaut von Sebastian am 04.12.2026 im Issue #38 freigegeben). Farben, Schriften, Formen und Name nach der Klärung im Issue #38; maßgeblich ist der Text des Issues (Schrift Anton für Überschriften, Systemschrift für Text; das erste Klärungsprotokoll nennt noch Barlow). Beschreibung: `docs/gestaltung.md`.
+
+### Von der KI entschieden (technisch)
+
+1. **Neues Paket `@fontsource/anton`** (Lizenz OFL-1.1, von Fontsource gepflegt, zuletzt aktualisiert Juli 2026): liefert Anton als Datei mit der App aus, mit `font-display: swap` (Systemschrift, bis Anton geladen ist). Selbst eingebunden wäre dasselbe, nur ohne Aktualisierungen über `npm`. Eingebunden ist nur der lateinische Teil (mit Umlauten).
+2. **Farben, Schriften, Abstände nur im obersten Abschnitt von `src/index.css`**, als benannte Werte; die Bildschirme nutzen Rollen wie `--color-card`. Dateien, die keine CSS-Werte lesen können (Manifest, `index.html`, Symbole, Anmelde-Mail), wiederholen den Wert, und ein Test vergleicht sie.
+3. **Welche Seiten blauviolett sind:** Startseite, Code, Name (dritter Schritt der Anmeldung; „Name ändern“ sieht gleich aus) und die Meldungen beim Start. Alle anderen sind Arbeitsbildschirme. Kleiner Text auf blauvioletten Seiten steht auf einer Karte, weil Weiß auf Blauviolett nur für große Schrift reicht.
+4. **Lesbarkeit per Test:** Ein Browser-Test misst auf allen Seiten, hell und dunkel, den Kontrast jedes sichtbaren Texts zu seinem Hintergrund nach WCAG AA. Ausgegraute Knöpfe sind wie in WCAG ausgenommen.
+5. **Textgröße des iPhones:** Auf iPhone und iPad nimmt die App die Grundschrift aus der Einstellung „Textgröße“ (`-apple-system-body`), alle Größen in `rem`. Auf dem Mac nicht, dort wäre sie zu klein.
+6. **Statusleiste durchsichtig** (`black-translucent`): Auf dem Home-Bildschirm reicht das Blauviolett bis unter die Uhrzeit, die dann weiß erscheint.
+7. **Logo als Datei `public/logo.svg`**, bis zum Austausch ein selbst gezeichneter Platzhalter (Berg und Schriftzug „SC PISTE & PROSECCO“), ohne Teile aus den Vereinsunterlagen. App-Symbol als eigene Zeichnung (`public/icon.svg`).
+8. **Anmelde-Mail:** nur Name und Farben (Code auf Gelb, Link Blauviolett), ohne Bilder und eigene Schrift. Absendername bleibt „Bingo“ (`docs/betrieb.md`, D6); das Issue verlangt dort keine Änderung.

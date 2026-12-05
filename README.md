@@ -6,12 +6,13 @@ Die App ist eine Web-App, die man auf dem iPhone als Symbol auf den Home-Bildsch
 
 ## Stand
 
-Vorklärung abgeschlossen (03.12.2026). Technisches Grundgerüst steht (#1): leere Startseite, lokale Datenbank, automatische Prüfungen. Betrieb eingerichtet (#21): App unter https://bingo.scpisteundprosecco.de, Vorschau je Pull Request (`docs/betrieb.md`). Mailversand über Resend mit Absender `bingo@scpisteundprosecco.de` (#22). Anmeldung mit Code oder Link per Mail und Anzeigename (#3). Ziel: fertig bis **19.02.2027**, Meilenstein „Skiurlaub 2027“ auf GitHub.
+Vorklärung abgeschlossen (03.12.2026). Technisches Grundgerüst steht (#1): leere Startseite, lokale Datenbank, automatische Prüfungen. Betrieb eingerichtet (#21): App unter https://bingo.scpisteundprosecco.de, Vorschau je Pull Request (`docs/betrieb.md`). Mailversand über Resend mit Absender `bingo@scpisteundprosecco.de` (#22). Anmeldung mit Code oder Link per Mail und Anzeigename (#3). Erscheinungsbild im Vereinsstil, Name „Pisten-Bingo“ (#38). Ziel: fertig bis **19.02.2027**, Meilenstein „Skiurlaub 2027“ auf GitHub.
 
 ## Wo was steht
 
 - `docs/anforderungen.md`: was die App können muss
 - `docs/entscheidungen.md`: was warum entschieden ist
+- `docs/gestaltung.md`: Farben, Schriften, Formen, Lesbarkeit
 - `docs/betrieb.md`: wo die App läuft, Schlüssel, Einrichten, Mailversand, Wecken, bezahlte Stufe
 - `CLAUDE.md` und `CONTRIBUTING.md`: Arbeitsregeln
 - `.claude/skills/`: Handgriffe für Claude Code (`grill-me`, `issue-anlegen`, `vorschau`)
@@ -52,7 +53,7 @@ Voraussetzung: [Homebrew](https://brew.sh/) und [Docker Desktop](https://www.doc
    ```bash
    npm run dev
    ```
-4. Die Adresse im Browser öffnen. Zu sehen ist die Überschrift „Bingo“ mit dem Feld „Deine Mail-Adresse“. Die Mail mit dem Code kommt nicht wirklich an, sondern liegt im Test-Postfach unter http://127.0.0.1:54324.
+4. Die Adresse im Browser öffnen. Zu sehen ist die blauviolette Startseite mit der Überschrift „Pisten-Bingo“ und dem Feld „Deine Mail-Adresse“. Die Mail mit dem Code kommt nicht wirklich an, sondern liegt im Test-Postfach unter http://127.0.0.1:54324.
 5. Zum Beenden im Terminal `ctrl` + `C` drücken, dann die Datenbank stoppen:
    ```bash
    npm run db:stop

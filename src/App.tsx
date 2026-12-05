@@ -12,6 +12,7 @@ import {
 import { supabase } from './lib/supabase';
 import { CodePage } from './pages/CodePage';
 import { HomePage } from './pages/HomePage';
+import { BrandScreen } from './pages/Layout';
 import { NamePage } from './pages/NamePage';
 import { SignInPage } from './pages/SignInPage';
 
@@ -76,6 +77,20 @@ function SignedOut({ notice }: { notice: string | null }) {
   return <SignInPage notice={notice} onSent={setPending} />;
 }
 
+/** Meldung, wenn beim Start etwas nicht geladen werden konnte, mit „Nochmal versuchen“; blauviolett wie die Startseite. */
+function StartProblem({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <BrandScreen>
+      <p className="message" role="alert">
+        {message}
+      </p>
+      <button type="button" onClick={onRetry}>
+        Nochmal versuchen
+      </button>
+    </BrandScreen>
+  );
+}
+
 type NameState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'loaded'; name: string | null };
 
 /** Angemeldet: beim ersten Mal nach dem Namen fragen (auch nach einem Neustart, S17), sonst die Startseite. */
@@ -94,17 +109,9 @@ function SignedIn({ userId }: { userId: string }) {
     };
   }, [userId, attempt]);
 
-  if (state.status === 'loading') return <main className="page" aria-busy="true" />;
+  if (state.status === 'loading') return <BrandScreen busy />;
   if (state.status === 'error') {
-    return (
-      <main className="page">
-        <h1>Bingo</h1>
-        <p className="message" role="alert">{state.message}</p>
-        <button type="button" onClick={() => setAttempt((count) => count + 1)}>
-          Nochmal versuchen
-        </button>
-      </main>
-    );
+    return <StartProblem message={state.message} onRetry={() => setAttempt((count) => count + 1)} />;
   }
   const saved = (name: string) => {
     setState({ status: 'loaded', name });
@@ -120,18 +127,8 @@ function SignedIn({ userId }: { userId: string }) {
 /** Die App: je nach Anmeldung die Startseite mit Mail-Feld oder die eigene Startseite (Issue #3). */
 export function App() {
   const { session, linkError } = useSession();
-  if (session === undefined) return <main className="page" aria-busy="true" />;
-  if (session === 'offline') {
-    return (
-      <main className="page">
-        <h1>Bingo</h1>
-        <p className="message" role="alert">{MESSAGES.offline}</p>
-        <button type="button" onClick={() => window.location.reload()}>
-          Nochmal versuchen
-        </button>
-      </main>
-    );
-  }
+  if (session === undefined) return <BrandScreen busy />;
+  if (session === 'offline') return <StartProblem message={MESSAGES.offline} onRetry={() => window.location.reload()} />;
   if (session === null) return <SignedOut notice={linkError} />;
   // Der Schlüssel sorgt dafür, dass ein anderes Konto nie den Namen des vorigen sieht.
   return <SignedIn key={session.user.id} userId={session.user.id} />;
