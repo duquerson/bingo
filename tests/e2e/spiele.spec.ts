@@ -421,6 +421,79 @@ test.describe('Grenzfälle', () => {
     expect(await gamesOf(tomId)).toHaveLength(1);
   });
 
+  test('nach einem gescheiterten Speichern führt „Zurück“ wieder zu „Meine Spiele“ (Prüfung B1)', async ({
+    page,
+    context,
+  }) => {
+    const tomId = await signIn(page, 'Tom');
+    await createGameFor(tomId);
+    await page.reload();
+    await openGame(page, 'Skiurlaub 2027');
+    await context.setOffline(true);
+    await proof(page, 'Video').click();
+    await expect(page.getByRole('alert')).toHaveText(OFFLINE);
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Zurück' }).click();
+    await expect(entry(page, 'Skiurlaub 2027')).toBeVisible();
+  });
+
+  test('ohne Netz getippter Titel wird bei „Zurück“ mit Netz gespeichert (Prüfung B1)', async ({ page, context }) => {
+    const tomId = await signIn(page, 'Tom');
+    await createGameFor(tomId);
+    await page.reload();
+    await openGame(page, 'Skiurlaub 2027');
+    await context.setOffline(true);
+    await fillAndLeave(page, 'Titel', 'Skiurlaub 2028');
+    await expect(page.getByRole('alert')).toHaveText(OFFLINE);
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Zurück' }).click();
+    await expect(entry(page, 'Skiurlaub 2028')).toBeVisible();
+    expect((await gamesOf(tomId))[0]?.title).toBe('Skiurlaub 2028');
+  });
+
+  test('„Zurück“ direkt aus dem Titelfeld speichert den Titel (Prüfung V1)', async ({ page }) => {
+    const tomId = await signIn(page, 'Tom');
+    await createGameFor(tomId);
+    await page.reload();
+    await openGame(page, 'Skiurlaub 2027');
+    await page.getByLabel('Titel').fill('Skiurlaub 2028');
+    // Nur das Antippen, ohne dass das Titelfeld vorher verlassen wird, wie es Safari auf dem iPhone tun kann.
+    await page.getByRole('button', { name: 'Zurück' }).dispatchEvent('click');
+    await expect(entry(page, 'Skiurlaub 2028')).toBeVisible();
+    expect((await gamesOf(tomId))[0]?.title).toBe('Skiurlaub 2028');
+  });
+
+  test.describe(() => {
+    // Ohne Service Worker, weil Playwright sonst die Anfragen der Seite nicht abfangen kann.
+    test.use({ serviceWorkers: 'block' });
+
+    test('scheitert die zweite von zwei schnellen Änderungen, zeigt der Schalter den gespeicherten Stand (Prüfung V2)', async ({
+      page,
+    }) => {
+      const tomId = await signIn(page, 'Tom');
+      await createGameFor(tomId);
+      await page.reload();
+      await openGame(page, 'Skiurlaub 2027');
+      let saves = 0;
+      await page.route((url) => url.pathname.endsWith('/rest/v1/games'), async (route) => {
+        if (route.request().method() !== 'PATCH') return route.continue();
+        saves += 1;
+        if (saves === 1) {
+          // Das erste Speichern kommt an, aber langsam; das zweite geht im Funkloch verloren.
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          return route.continue();
+        }
+        return route.abort('internetdisconnected');
+      });
+      const freeCell = page.getByLabel('Freifeld in der Mitte');
+      await freeCell.click();
+      await freeCell.click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expect.poll(async () => (await gamesOf(tomId))[0]?.free_cell).toBe(true);
+      await expect(freeCell).toBeChecked();
+    });
+  });
+
   test('„Zurück“ beim neuen Spiel legt nichts an', async ({ page }) => {
     const tomId = await signIn(page, 'Tom');
     await page.getByRole('button', { name: 'Neues Spiel' }).click();

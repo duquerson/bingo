@@ -2,6 +2,7 @@
 // Läuft gegen die lokale Supabase (`npm run db:start`); Tom, Anna und Carla sind erfunden.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   addPlayer,
@@ -11,6 +12,7 @@ import {
   createAccount,
   createGameFor,
   endGame,
+  localSupabase,
   signedInClient,
   startGame,
   uniqueEmail,
@@ -330,5 +332,45 @@ describe('Mitspieler eines Spiels', () => {
     await tom.from('players').delete().eq('game_id', id);
     const { count } = await adminClient().from('players').select('*', { count: 'exact', head: true }).eq('game_id', id);
     expect(count).toBe(2);
+  });
+});
+
+// Direkt in der Datenbank statt über die Schnittstelle, weil es um Rechte und Regeln geht, die die Schnittstelle
+// gar nicht erst anbietet (unabhängige Prüfung V3, V4).
+describe('Rechte und Regeln in der Datenbank selbst', () => {
+  async function query<T extends pg.QueryResultRow>(sql: string): Promise<T[]> {
+    const client = new pg.Client({ connectionString: localSupabase().DB_URL });
+    await client.connect();
+    try {
+      return (await client.query<T>(sql)).rows;
+    } finally {
+      await client.end();
+    }
+  }
+
+  it('angemeldete Personen haben an Spielen und Mitspielern nur die vergebenen Rechte (Prüfung V4)', async () => {
+    const rows = await query<{ grantee: string; table_name: string; privileges: string }>(`
+      select grantee, table_name, string_agg(privilege_type, ',' order by privilege_type) as privileges
+      from information_schema.role_table_grants
+      where table_schema = 'public' and table_name in ('games', 'players') and grantee in ('anon', 'authenticated')
+      group by grantee, table_name order by grantee, table_name`);
+    expect(rows).toEqual([
+      { grantee: 'authenticated', table_name: 'games', privileges: 'DELETE,SELECT' },
+      { grantee: 'authenticated', table_name: 'players', privileges: 'SELECT' },
+    ]);
+  });
+
+  it('Gegenprobe zu V4: Tom legt weiter an, ändert, liest und löscht sein Spiel', async () => {
+    const id = randomUUID();
+    expect((await tom.from('games').insert({ id, title: 'Probe', size: 3 })).error).toBeNull();
+    expect((await tom.from('games').update({ title: 'Probe 2', default_proof_types: ['photo'] }).eq('id', id)).error).toBeNull();
+    expect((await tom.from('games').select('title').eq('id', id).single()).data).toEqual({ title: 'Probe 2' });
+    expect((await tom.from('players').select('user_id').eq('game_id', id)).data).toEqual([{ user_id: tomId }]);
+    expect((await tom.from('games').delete().eq('id', id).select('id')).data).toEqual([{ id }]);
+  });
+
+  it('eine verschachtelte Liste ist kein gültiger Nachweis (Prüfung V3)', async () => {
+    const rows = await query<{ valid: boolean }>(`select public.proof_types_valid('{{photo},{video}}') as valid`);
+    expect(rows).toEqual([{ valid: false }]);
   });
 });
