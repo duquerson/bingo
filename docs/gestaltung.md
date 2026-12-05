@@ -1,6 +1,6 @@
 # Gestaltung
 
-Wie Pisten-Bingo aussieht (NFA-05, Issue #38). Vorlage ist die Vereinspräsentation „Saisonauftakt 2026/27“. Die Werte selbst stehen nur in `src/index.css` (oberster Abschnitt); hier steht, wofür sie gedacht sind. Warum so: `docs/entscheidungen.md`, 2026-12-05 „Erscheinungsbild (#38)“.
+Wie Pisten-Bingo aussieht (NFA-05, Issue #38). Vorlage ist die Vereinspräsentation „Saisonauftakt 2026/27“. Die Werte selbst (Farben, Schriften, Abstände, Größen von Logo, Bergkette und Kreisen) stehen nur in `src/index.css` (oberster Abschnitt); hier steht, wofür sie gedacht sind. Warum so: `docs/entscheidungen.md`, 2026-12-05 „Erscheinungsbild (#38)“.
 
 ## Farben
 
@@ -29,7 +29,8 @@ Wo die Farbe nicht aus `src/index.css` kommen kann (`index.html`, `public/manife
 
 - Überschriften und der Name „Pisten-Bingo“: **Anton**, mit der App ausgeliefert (Paket `@fontsource/anton`, Lizenz OFL), nie von einem fremden Server. Bis sie geladen ist, steht die Systemschrift.
 - Übriger Text: die Systemschrift des Geräts.
-- Alle Größen in `rem`: Auf dem iPhone folgt die Grundschrift der Einstellung „Textgröße“.
+- Überschriften auf Karten (z. B. die Frage nach dem Namen) ebenfalls in Anton.
+- Schriftgrößen in `rem`: Auf dem iPhone folgt die Grundschrift der Einstellung „Textgröße“. Seitliche Abstände und die beiden großen Titel wachsen nur bis zu einem Anteil der Bildschirmbreite mit (`--gutter`, `--size-brand-title`, `--size-page-title`), damit bei großer Schrift auch auf dem iPhone SE Platz für den Inhalt bleibt. Lange Wörter werden getrennt.
 
 ## Formen
 
