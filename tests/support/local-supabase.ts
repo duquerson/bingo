@@ -94,7 +94,7 @@ export async function latestMail(email: string, atLeast = 1) {
   throw new Error(`Keine Mail an ${email} angekommen`);
 }
 
-// --- Spiele (Issue #32). Starten (#6), Beenden (#7) und Beitreten (#36) gibt es noch nicht; bis dahin setzen die
+// --- Spiele (Issue #32). Starten (#6) und Beenden (#7) gibt es noch nicht; bis dahin setzen die
 // Tests diese Zustände direkt in der Datenbank, wie das Issue es vorsieht.
 
 /** Datum nach deutscher Zeit als `JJJJ-MM-TT`, `days` Tage von heute aus. */
@@ -131,7 +131,7 @@ export async function endGame(gameId: string): Promise<void> {
   }
 }
 
-/** Nimmt jemanden als Mitspieler auf, wie es #36 später über den Einladungslink tut. */
+/** Nimmt jemanden direkt als Mitspieler auf, ohne den Weg über Einladung und „Beitreten“ (#36). */
 export async function addPlayer(gameId: string, userId: string): Promise<void> {
   const { error } = await adminClient().from('players').insert({ game_id: gameId, user_id: userId });
   if (error) throw error;
