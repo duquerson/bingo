@@ -116,9 +116,11 @@ body {
 }
 
 /* Fußzeile wie auf der Vereinsseite: dezenter Strich darüber, kleinere Schrift, Copyright und Links nebeneinander. */
+/* Breiter als der Inhalt (480px), so breit wie der Inhalt der Vereinsseite (40rem): Sonst passen Copyright und Links mit
+   breiteren Schriften (z. B. Safari) nicht nebeneinander. */
 .legal {
   width: 100%;
-  max-width: 480px;
+  max-width: 40rem;
   margin: 24px auto 0;
   padding: 16px calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px)
     calc(env(safe-area-inset-left) + 24px);
