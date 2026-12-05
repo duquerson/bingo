@@ -312,7 +312,10 @@ test.describe('Grenzfälle', () => {
 test.describe('Befunde der unabhängigen Prüfung', () => {
   test('Befund 1: ein kaputter Link zeigt die Meldung statt einer weißen Seite', async ({ page }) => {
     await signIn(page, 'Anna');
-    await page.goto('/einladung/%');
+    // Der lokale Testserver weist eine solche Adresse selbst ab; Cloudflare liefert dafür die App aus (wrangler.jsonc).
+    // Deshalb bekommt die App die Adresse hier vor ihrem Start untergeschoben.
+    await page.addInitScript(() => window.history.replaceState(null, '', '/einladung/%E0%A4%A'));
+    await page.reload();
     await expect(page.getByText('Diese Einladung gilt nicht mehr. Frag nach einer neuen.')).toBeVisible();
   });
 
