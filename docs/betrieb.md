@@ -151,7 +151,7 @@ Bis es das Löschen in der App gibt (#27), löscht Sebastian ein Konto von Hand,
 2. Oben im Suchfeld die Mail-Adresse der Person eingeben.
 3. In ihrer Zeile „…“ → „Delete user“ → bestätigen.
 
-Damit sind Mail-Adresse, Anmeldungen auf allen Geräten und der Anzeigename gelöscht. Was ein Konto später noch an Daten hat (Spiele, Beweise), regeln die Issues dazu und ergänzen diesen Abschnitt.
+Damit sind Mail-Adresse, Anmeldungen auf allen Geräten und der Anzeigename gelöscht, außerdem die Teilnahme an fremden Spielen und **alle Spiele, die die Person angelegt hat, auch für ihre Mitspieler** (#32). Was ein Konto später noch an Daten hat (Beweise), regeln die Issues dazu und ergänzen diesen Abschnitt.
 
 ## Wenn etwas schiefgeht
 

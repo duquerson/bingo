@@ -67,7 +67,8 @@ test.describe('erlaubt', () => {
     await chooseName(page, 'Anna ⛷️');
 
     await expect(hello(page, 'Anna ⛷️')).toBeVisible();
-    await expect(page.getByText('Hier erscheinen bald deine Spiele.')).toBeVisible();
+    // Seit #32 steht hier „Meine Spiele“; ohne Spiele der Hinweis dazu.
+    await expect(page.getByText('Noch keine Spiele. Leg eins an oder lass dich einladen.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Name ändern' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible();
     await expectNoSideScroll(page);

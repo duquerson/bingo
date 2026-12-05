@@ -23,7 +23,7 @@ Wo die Farbe nicht aus `src/index.css` kommen kann (`index.html`, `public/manife
 ## Bildschirme
 
 - **Blauviolette Seiten:** Startseite ohne Anmeldung, Code, Name, Meldungen beim Start. Oben Logo und „Pisten-Bingo“, darunter der Inhalt auf einer Karte, unten die Bergkette. Auch in dunkler Darstellung blauviolett; nur die Karte wird dunkel. Baustein: `BrandScreen` in `src/pages/Layout.tsx`.
-- **Arbeitsbildschirme:** alles nach der Anmeldung. Blauvioletter Kopf mit „Pisten-Bingo“, darunter heller Grund (dunkel: Nachtblau) mit Karten. Baustein: `WorkScreen`.
+- **Arbeitsbildschirme:** alles nach der Anmeldung. Blauvioletter Kopf mit „Pisten-Bingo“, darunter heller Grund (dunkel: Nachtblau) mit Karten. Baustein: `WorkScreen`. In „Meine Spiele“ ist jedes Spiel eine Karte zum Antippen, Titel in Anton; „Zurück“ steht klein oben links.
 
 ## Schriften
 
@@ -35,7 +35,7 @@ Wo die Farbe nicht aus `src/index.css` kommen kann (`index.html`, `public/manife
 ## Formen
 
 - Karten mit runden Ecken; Knöpfe und Felder mit kleineren Rundungen.
-- Nummerierte Kreise in Sonnengelb für Schritte (z. B. Anmeldung 1–3).
+- Nummerierte Kreise in Sonnengelb für Schritte (z. B. Anmeldung 1–3); ebenso das Freifeld in der kleinen Brettvorschau.
 - Kleine, gesperrte Großbuchstaben über Abschnitten (Baustein `Eyebrow`).
 - Bergkette nur als unterer Abschluss blauvioletter Seiten, nie hinter Text.
 

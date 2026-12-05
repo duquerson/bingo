@@ -23,8 +23,8 @@ Einzelheiten (Wortlaut, Grenzfälle) klärt `grill-me` je Issue; sie stehen dann
 | BRT-01 | Ein Ersteller legt ein Spiel mit Titel und einem Brett der Größe 3×3, 4×4, 5×5, 6×6 oder 7×7 an und trägt je Feld eine Aufgabe ein. | Muss |
 | BRT-02 | Bei ungeraden Größen kann der Ersteller ein Freifeld in der Mitte zuschalten (von Anfang an erledigt); standardmäßig aus. | Muss |
 | BRT-03 | Jeder Mitspieler bekommt die Aufgaben in eigener, zufälliger Anordnung; der Ersteller kann das abschalten, dann gilt seine Anordnung für alle. | Muss |
-| BRT-04 | Der Nachweis wird je Feld eingestellt: keiner, Foto, Video oder Bestätigung durch einen Mitspieler. Das Brett hat eine Voreinstellung, die für neue Felder gilt. | Muss |
-| BRT-05 | Bis zum Start ist alles änderbar. Danach darf der Ersteller nur noch den Text einer Aufgabe korrigieren, keine Felder tauschen, hinzufügen oder die Größe ändern. | Muss |
+| BRT-04 | Der Nachweis wird je Feld eingestellt: keiner oder einer oder mehrere aus Foto, Video und Bestätigung durch einen Mitspieler; sind mehrere gewählt, genügt einer davon. Das Brett hat eine Voreinstellung, die für neue Felder gilt. | Muss |
+| BRT-05 | Bis zum Start ist alles änderbar. Danach darf der Ersteller nur noch den Text einer Aufgabe korrigieren, keine Felder tauschen, hinzufügen oder die Größe ändern. Titel und Enddatum bleiben änderbar, solange das Spiel läuft. | Muss |
 | BRT-06 | Der Ersteller kann ein optionales Enddatum festlegen. | Muss |
 | BRT-07 | Ein Brett lässt sich als Vorlage für ein neues Spiel kopieren. | Soll |
 
@@ -100,6 +100,10 @@ Einzelheiten (Wortlaut, Grenzfälle) klärt `grill-me` je Issue; sie stehen dann
 | Bestätigung | Ein anderer Mitspieler bestätigt, dass ein Feld erledigt ist. | `confirmation` |
 | Bingo | Eine volle Reihe, waagerecht, senkrecht oder diagonal. | `bingo` |
 | Freifeld | Feld in der Mitte, das von Anfang an erledigt ist. | `free_cell` |
+| Eigene Anordnung | Jeder Mitspieler bekommt die Aufgaben in eigener Reihenfolge (BRT-03). | `shuffle_per_player` |
+| Voreinstellung (Nachweis) | Nachweise, die neue Felder bekommen (BRT-04). | `default_proof_types` |
+| Enddatum | Tag, an dem das Spiel um 23:59 Uhr deutscher Zeit endet. | `ends_on` |
+| Zustand | In Vorbereitung, Läuft, Beendet. | `status` (`preparation`, `running`, `ended`) |
 | Verlauf | Liste der erledigten Felder aller Mitspieler, mit Beweisen. | `feed` |
 | Einladungslink | Link, über den man einem Spiel beitritt. | `invite_link` |
 | Rangliste | Reihenfolge der Mitspieler nach SPL-04. | `leaderboard` |

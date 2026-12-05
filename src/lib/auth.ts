@@ -55,8 +55,11 @@ function technicalDetail(error: unknown): string {
   return parts.length > 0 ? parts.join(' ') : String(name ?? 'unbekannt');
 }
 
-/** Ordnet einen Fehler einer Meldung zu; ohne Netz zählt vor allem, was das Gerät selbst meldet. */
-function messageFor(error: unknown, fallback: string): string {
+/**
+ * Ordnet einen Fehler einer Meldung zu; ohne Netz zählt vor allem, was das Gerät selbst meldet. Auch für Spiele
+ * (src/lib/games.ts), damit „Keine Verbindung“ überall gleich erkannt wird.
+ */
+export function messageFor(error: unknown, fallback: string): string {
   const offline =
     !navigator.onLine ||
     isAuthRetryableFetchError(error) ||

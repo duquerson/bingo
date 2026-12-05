@@ -11,9 +11,11 @@ import {
 } from './lib/auth';
 import { supabase } from './lib/supabase';
 import { CodePage } from './pages/CodePage';
+import { GamePage } from './pages/GamePage';
 import { HomePage } from './pages/HomePage';
 import { BrandScreen } from './pages/Layout';
 import { NamePage } from './pages/NamePage';
+import { NewGamePage } from './pages/NewGamePage';
 import { SignInPage } from './pages/SignInPage';
 
 /**
@@ -93,10 +95,16 @@ function StartProblem({ message, onRetry }: { message: string; onRetry: () => vo
 
 type NameState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'loaded'; name: string | null };
 
+/**
+ * Welche Seite nach der Anmeldung offen ist. Bewusst ohne eigene Adressen: Nach dem Neuladen steht man wieder auf
+ * „Meine Spiele“; Adressen braucht es erst für den Einladungslink (#36).
+ */
+type View = { page: 'home' } | { page: 'name' } | { page: 'new-game' } | { page: 'game'; gameId: string };
+
 /** Angemeldet: beim ersten Mal nach dem Namen fragen (auch nach einem Neustart, S17), sonst die Startseite. */
 function SignedIn({ userId }: { userId: string }) {
   const [state, setState] = useState<NameState>({ status: 'loading' });
-  const [editing, setEditing] = useState(false);
+  const [view, setView] = useState<View>({ page: 'home' });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -113,15 +121,31 @@ function SignedIn({ userId }: { userId: string }) {
   if (state.status === 'error') {
     return <StartProblem message={state.message} onRetry={() => setAttempt((count) => count + 1)} />;
   }
+  const home = () => setView({ page: 'home' });
   const saved = (name: string) => {
     setState({ status: 'loaded', name });
-    setEditing(false);
+    home();
   };
   if (state.name === null) return <NamePage userId={userId} initialName="" onSaved={saved} />;
-  if (editing) {
-    return <NamePage userId={userId} initialName={state.name} onSaved={saved} onCancel={() => setEditing(false)} />;
+  switch (view.page) {
+    case 'name':
+      return <NamePage userId={userId} initialName={state.name} onSaved={saved} onCancel={home} />;
+    case 'new-game':
+      return <NewGamePage onBack={home} onCreated={(game) => setView({ page: 'game', gameId: game.id })} />;
+    case 'game':
+      return <GamePage gameId={view.gameId} userId={userId} onBack={home} onDeleted={home} />;
+    default:
+      return (
+        <HomePage
+          name={state.name}
+          userId={userId}
+          onNewGame={() => setView({ page: 'new-game' })}
+          onOpenGame={(gameId) => setView({ page: 'game', gameId })}
+          onChangeName={() => setView({ page: 'name' })}
+          onSignOut={() => void signOutThisDevice()}
+        />
+      );
   }
-  return <HomePage name={state.name} onChangeName={() => setEditing(true)} onSignOut={() => void signOutThisDevice()} />;
 }
 
 /** Die App: je nach Anmeldung die Startseite mit Mail-Feld oder die eigene Startseite (Issue #3). */
