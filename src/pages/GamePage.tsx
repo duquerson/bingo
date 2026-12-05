@@ -33,44 +33,65 @@ function validate(change: Partial<GameSettings>): { message: string } | { valid:
 
 /**
  * Speichert jede Änderung sofort und nacheinander, damit die zuletzt getippte gilt (Szenario G4). Scheitert das
- * Speichern, bleibt Eingetipptes (Titel, Enddatum) stehen, Schalter und Auswahl springen auf den gespeicherten
- * Stand zurück, damit nichts gespeichert aussieht, was es nicht ist.
+ * Speichern, bleibt Eingetipptes (Titel, Enddatum) stehen, Schalter und Auswahl springen auf den zuletzt
+ * gespeicherten Stand zurück, damit nichts gespeichert aussieht, was es nicht ist.
  */
 function useAutoSave(game: Game, onSaved: (game: Game) => void) {
   const [draft, setDraft] = useState<GameSettings>(game);
   const [message, setMessage] = useState<FieldMessage>(null);
-  const queue = useRef<Promise<boolean>>(Promise.resolve(true));
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  // Der zuletzt gespeicherte Stand; `game` aus dem Zeichnen beim Antippen kann älter sein, wenn ein früheres
+  // Speichern noch unterwegs war (unabhängige Prüfung V2).
+  const saved = useRef(game);
 
-  function save(change: Partial<GameSettings>) {
+  /** Speichert eine Änderung; das Ergebnis sagt, ob sie geprüft und gespeichert ist. */
+  function save(change: Partial<GameSettings>): Promise<boolean> {
     const field = fieldOf(change);
     const checked = validate(change);
     if ('message' in checked) {
       setMessage({ field, text: checked.message });
-      return;
+      return Promise.resolve(false);
     }
-    queue.current = queue.current.then(async () => {
-      const { game: saved, error } = await updateGame(game.id, checked.valid);
-      if (saved) {
-        onSaved(saved);
+    const result = queue.current.then(async () => {
+      const { game: stored, error } = await updateGame(game.id, checked.valid);
+      if (stored) {
+        saved.current = stored;
+        onSaved(stored);
         setMessage((current) => (current?.field === field ? null : current));
         return true;
       }
       setMessage({ field, text: error ?? '' });
-      if (field === 'settings') setDraft((current) => ({ ...current, ...pick(game, change) }));
+      if (field === 'settings') setDraft((current) => ({ ...current, ...pick(saved.current, change) }));
       return false;
     });
+    queue.current = result;
+    return result;
   }
 
   function change(next: Partial<GameSettings>) {
     setDraft((current) => ({ ...current, ...next }));
-    save(next);
+    void save(next);
   }
 
   function titleDone() {
-    if (draft.title !== game.title) save({ title: draft.title });
+    if (draft.title !== saved.current.title) void save({ title: draft.title });
   }
 
-  return { draft, setDraft, message, setMessage, change, titleDone, saving: () => queue.current };
+  /**
+   * Wartet, bis alles gespeichert ist, und speichert Titel und Enddatum noch einmal, falls sie vom gespeicherten
+   * Stand abweichen: etwa nach einem Funkloch oder wenn das Titelfeld beim Antippen von „Zurück“ nicht verlassen
+   * wurde (Prüfung B1, V1). Ein abgelehnter Schalter ist schon zurückgesprungen und hält nichts auf.
+   */
+  async function saveTyped(): Promise<boolean> {
+    await queue.current;
+    const results = [
+      draft.title !== saved.current.title ? save({ title: draft.title }) : true,
+      draft.endsOn !== saved.current.endsOn ? save({ endsOn: draft.endsOn }) : true,
+    ];
+    return (await Promise.all(results)).every(Boolean);
+  }
+
+  return { draft, setDraft, message, setMessage, change, titleDone, saveTyped };
 }
 
 /** Die gespeicherten Werte genau der Felder, die eine Änderung betrifft. */
@@ -82,11 +103,11 @@ function pick(game: Game, change: Partial<GameSettings>): Partial<GameSettings> 
 function GameSettingsCard({ game, userId, onSaved, onBack, onDeleted }: { game: Game; onSaved: (game: Game) => void } & Omit<Props, 'gameId'>) {
   const now = new Date();
   const editable = editableParts(game, userId, now);
-  const { draft, setDraft, message, setMessage, change, titleDone, saving } = useAutoSave(game, onSaved);
+  const { draft, setDraft, message, setMessage, change, titleDone, saveTyped } = useAutoSave(game, onSaved);
 
   async function back() {
-    // Ein gerade verlassenes Titelfeld wird noch gespeichert; scheitert das, bleibt die Seite mit der Meldung stehen.
-    if (await saving()) onBack();
+    // Scheitert das Speichern von Titel oder Enddatum, bleibt die Seite mit der Meldung und dem Eingetippten stehen.
+    if (await saveTyped()) onBack();
   }
 
   async function remove() {
