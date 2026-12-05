@@ -115,7 +115,7 @@ body {
   width: 100%;
 }
 
-/* Fußzeile wie auf der Vereinsseite: dezenter Strich darüber, kleinere Schrift. */
+/* Fußzeile wie auf der Vereinsseite: dezenter Strich darüber, kleinere Schrift, Copyright und Links nebeneinander. */
 .legal {
   width: 100%;
   max-width: 480px;
@@ -126,6 +126,11 @@ body {
   font-size: 0.9rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
+  /* Copyright links, Links rechts; reicht der Platz nicht, rutschen die Links linksbündig darunter (wie die Vereinsseite). */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
 }
 
 .legal a {
