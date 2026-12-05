@@ -11,6 +11,7 @@ import {
   type Game,
   type GameSettings,
 } from '../lib/gameRules';
+import { loadInviteCode } from '../lib/invites';
 import { loadTasks } from '../lib/tasks';
 import { BoardSection } from './BoardSection';
 import { GameSettingsFields, type FieldMessage } from './GameSettingsFields';
@@ -111,11 +112,12 @@ function pick(game: Game, change: Partial<GameSettings>): Partial<GameSettings> 
 function GameSettingsCard({
   game,
   tasks,
+  inviteCode,
   userId,
   onSaved,
   onBack,
   onDeleted,
-}: { game: Game; tasks: Task[]; onSaved: (game: Game) => void } & Omit<Props, 'gameId'>) {
+}: { game: Game; tasks: Task[]; inviteCode: string | null; onSaved: (game: Game) => void } & Omit<Props, 'gameId'>) {
   const now = new Date();
   const editable = editableParts(game, userId, now);
   const { draft, setDraft, message, setMessage, change, titleDone, saveTyped } = useAutoSave(game, onSaved);
@@ -139,7 +141,7 @@ function GameSettingsCard({
       </button>
       <h1>{game.title}</h1>
       {/* Einladen nur der Ersteller und nur, solange man noch beitreten kann (Issue #36). */}
-      {game.creatorId === userId && gameStatus(game, now) !== 'ended' && <InviteCard gameId={game.id} title={game.title} />}
+      {inviteCode && gameStatus(game, now) !== 'ended' && <InviteCard code={inviteCode} title={game.title} />}
       <BoardSection game={game} initialTasks={tasks} userId={userId} size={draft.size} freeCell={draft.freeCell} />
       <Eyebrow>Einstellungen</Eyebrow>
       <form
@@ -174,18 +176,20 @@ function GameSettingsCard({
 export function GamePage({ gameId, ...props }: Props) {
   const [game, setGame] = useState<Game | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    // Spiel und Aufgaben zusammen, damit die Seite erst erscheint, wenn beides da ist; sonst gäbe es ohne Netz zwei
-    // Meldungen auf einmal.
-    void Promise.all([loadGame(gameId), loadTasks(gameId)]).then(([result, loaded]) => {
+    // Spiel, Aufgaben und Einladungscode zusammen, damit die Seite erst erscheint, wenn alles da ist; sonst gäbe es ohne
+    // Netz zwei Meldungen auf einmal. Den Code liefert die Datenbank nur dem Ersteller, sonst ist er leer.
+    void Promise.all([loadGame(gameId), loadTasks(gameId), loadInviteCode(gameId)]).then(([result, loaded, invite]) => {
       if (!active) return;
-      const failed = result.error ?? loaded.error;
+      const failed = result.error ?? loaded.error ?? invite.error;
       setGame(failed ? null : result.game);
       setTasks(loaded.tasks);
+      setInviteCode(invite.code);
       // Ein Spiel, das es nicht (mehr) gibt oder das man nicht sehen darf, führt zurück zu „Meine Spiele“.
       if (!result.game && !failed) props.onBack();
       setError(failed);
@@ -197,7 +201,7 @@ export function GamePage({ gameId, ...props }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onBack ändert sich bei jedem Zeichnen, lädt aber nichts Neues
   }, [gameId, attempt]);
 
-  if (game) return <GameSettingsCard key={game.id} game={game} tasks={tasks} onSaved={setGame} {...props} />;
+  if (game) return <GameSettingsCard key={game.id} game={game} tasks={tasks} inviteCode={inviteCode} onSaved={setGame} {...props} />;
   return (
     <WorkScreen>
       <button type="button" className="back" onClick={props.onBack}>

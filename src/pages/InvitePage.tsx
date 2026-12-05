@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MESSAGES } from '../lib/auth';
-import { INVITE_MESSAGES, inviteLine, nameTakenText } from '../lib/inviteRules';
+import { INVITE_MESSAGES, inviteLine, isCodeFormat, nameTakenText } from '../lib/inviteRules';
 import { joinGame, previewInvite, type InvitePreview } from '../lib/invites';
 import { BrandScreen, WorkScreen } from './Layout';
 
@@ -25,10 +25,15 @@ type Props = {
 
 /** Lädt die Einladung; wer schon dabei ist, geht sofort ins Spiel (E7). */
 function useInvite(code: string, onMember: (gameId: string) => void) {
-  const [state, setState] = useState<State>({ status: 'loading' });
+  const [state, setState] = useState<State>(() =>
+    isCodeFormat(code) ? { status: 'loading' } : { status: 'refused', message: INVITE_MESSAGES.invalid, retry: false },
+  );
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    // Ein Code in falscher Form kann nicht gelten; er geht nicht an die Datenbank und zählt nicht als Fehlversuch
+    // (Prüfung, Befund 4).
+    if (!isCodeFormat(code)) return;
     void previewInvite(code).then(({ preview, error }) => {
       if (!active) return;
       if (preview?.status === 'member') onMember(preview.gameId);

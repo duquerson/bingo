@@ -33,10 +33,17 @@ export function inviteLink(origin: string, code: string): string {
   return `${origin}/einladung/${code}`;
 }
 
-/** Der Code aus der Adresse eines Einladungslinks (Groß-/Kleinschreibung egal), sonst `null`. */
+/** Der Code aus der Adresse eines Einladungslinks (Groß-/Kleinschreibung egal), sonst `null`; ob er gilt, prüft die Seite. */
 export function codeFromPath(pathname: string): string | null {
-  const match = INVITE_PATH.exec(pathname);
-  return match?.[1] ? normalizeCode(decodeURIComponent(match[1])) : null;
+  const raw = INVITE_PATH.exec(pathname)?.[1];
+  if (!raw) return null;
+  try {
+    return normalizeCode(decodeURIComponent(raw));
+  } catch {
+    // Kaputter Link (z. B. abgeschnitten): unverändert weiter, die Einladungsseite meldet ihn als ungültig (Prüfung,
+    // Befund 1). Sonst bliebe die App weiß, auch nach dem Neuladen.
+    return normalizeCode(raw);
+  }
 }
 
 /** Text für das Teilen-Menü, z. B. „Tritt meinem Bingo ‚Skiurlaub 2027‘ bei: <Link> – in der App: Code K7M3PX“ (E1). */
