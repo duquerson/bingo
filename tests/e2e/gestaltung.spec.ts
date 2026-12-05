@@ -2,8 +2,10 @@
 // in iPhone-Größe mit WebKit gegen die lokale Supabase. Alle Personen und Adressen sind erfunden.
 import { devices, expect, test, type Page } from '@playwright/test';
 import {
+  addTasks,
   createAccount,
   createGameFor,
+  fullBoard,
   latestMail,
   localSupabase,
   startGame,
@@ -354,4 +356,45 @@ test.describe('G3 iPhone SE', () => {
     await expectNoSideScroll(page);
     await expectBrandPage(page);
   });
+});
+
+/**
+ * Brett beim Füllen (#33): ein 7×7 mit langen Aufgaben, Stichwörtern und drei Zeichen je Feld, dazu das Fenster eines
+ * Felds und „Nicht mehr auf dem Brett“. `check` prüft jeden dieser Stände.
+ */
+async function visitBoard(page: Page, userId: string, check: (where: string) => Promise<void>) {
+  const long = 'Einmal mit dem allerletzten Sessellift ganz nach oben fahren und dort ein Gipfelfoto machen, mit Brille';
+  const tasks = fullBoard(7).map((task) => ({ ...task, text: long, keyword: 'Gipfelfoto12', proof_types: ['photo', 'video', 'confirmation'] }));
+  const gameId = await createGameFor(userId, { title: 'Brett', size: 7 });
+  await addTasks(gameId, [...tasks.slice(1), { row_index: null, column_index: null, text: long }]);
+  await page.reload();
+  await page.getByRole('listitem').filter({ hasText: 'Brett' }).getByRole('button').click();
+  await expect(page.getByTestId('brett')).toBeVisible();
+  await check('Brett 7×7 beim Füllen');
+  await page.getByRole('button', { name: /^Feld 2:/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await check('Fenster eines Felds');
+}
+
+test.describe('Brett füllen (#33)', () => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test.describe(colorScheme === 'light' ? 'hell' : 'dunkel', () => {
+      test.use({ colorScheme });
+
+      test('V1 kein Text unter der Mindest-Lesbarkeit', async ({ page }) => {
+        const id = await signIn(page, 'Anna');
+        await expect(page.getByRole('heading', { name: 'Hallo Anna', exact: true })).toBeVisible();
+        await visitBoard(page, id, async (where) => expect(await contrastProblems(page), where).toEqual([]));
+      });
+    });
+  }
+
+  for (const viewport of [{ width: 390, height: 844 }, devices['iPhone SE'].viewport]) {
+    test(`G2 große Schrift bricht nicht aus, ${viewport.width} Punkte breit`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      const id = await signIn(page, 'Anna');
+      await expect(page.getByRole('heading', { name: 'Hallo Anna', exact: true })).toBeVisible();
+      await visitBoard(page, id, (where) => expectNothingEscapes(page, where));
+    });
+  }
 });
