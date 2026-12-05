@@ -66,8 +66,9 @@ function contrastProblems(page: Page) {
   });
 }
 
+/** Gegen die sichtbare Breite: `innerWidth` wächst auf dem Handy mit zu breitem Inhalt mit (unabhängige Prüfung, B2). */
 async function expectNoSideScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
@@ -126,6 +127,9 @@ test.describe('erlaubt', () => {
     await page.getByRole('button', { name: 'Anmelden' }).click();
     await expect(page.getByLabel(NAME_QUESTION)).toBeVisible();
     await expectBrandPage(page);
+    // Überschriften in Anton, auch die Frage auf der Karte (unabhängige Prüfung, B3).
+    const question = page.getByRole('heading', { level: 1, name: NAME_QUESTION });
+    expect(await question.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(/^"?Anton"?,/);
   });
 
   test('Arbeitsbildschirm hell: blauvioletter Kopf, heller Grund, weiße Karten', async ({ page }) => {
@@ -242,33 +246,62 @@ test.describe('Grenzfälle', () => {
     await page.goto('/');
     const title = page.getByRole('heading', { level: 1, name: 'Pisten-Bingo' });
     await expect(title).toBeVisible();
-    expect((await title.boundingBox())!.width).toBeGreaterThan(50);
-    expect(await title.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(/system-ui|-apple-system/);
-    // „swap“: Der Browser zeigt sofort die Ersatzschrift, statt den Text unsichtbar zu lassen.
+    // Entscheidend ist „swap“: Der Browser zeigt sofort die Ersatzschrift aus der Liste, statt den Text unsichtbar zu
+    // lassen. Ob der Text gerade sichtbar ist, lässt sich im Test nicht zuverlässig messen (unabhängige Prüfung, B4).
     const display = await page.evaluate(() => [...document.fonts].filter((f) => f.family.includes('Anton')).map((f) => f.display));
     expect(display.length).toBeGreaterThan(0);
     for (const value of display) expect(value).toBe('swap');
   });
 
-  test('G2 langer Name und große Schrift brechen nicht aus Karten und Knöpfen aus', async ({ page }) => {
-    await signIn(page, 'WWWWWWWWWWWWWWWWWWWW');
-    await expect(page.getByRole('heading', { name: /^Hallo W+$/ })).toBeVisible();
-    // Große Schrift aus den iPhone-Einstellungen: Die App rechnet alle Größen von der Grundschrift aus.
-    for (const size of ['100%', '200%']) {
-      await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
-      await expectNoSideScroll(page);
-      const escaped = await page.evaluate(() =>
-        [...document.querySelectorAll('main *, header *, footer *')]
-          .filter((element) => {
-            const box = element.getBoundingClientRect();
-            const parent = element.parentElement!.getBoundingClientRect();
-            return box.width > 0 && (box.left < parent.left - 1 || box.right > parent.right + 1);
-          })
-          .map((element) => `${element.tagName} „${element.textContent!.slice(0, 30)}“`),
-      );
-      expect(escaped, size).toEqual([]);
-    }
-  });
+});
+
+/**
+ * G2: Bei großer Schrift aus den iPhone-Einstellungen (bis 200 %) ragt nichts aus Karten und Knöpfen, und die Seite
+ * scrollt nicht waagerecht. Die App rechnet alle Schriftgrößen von der Grundschrift aus.
+ */
+async function expectNothingEscapes(page: Page, where: string) {
+  for (const size of ['100%', '200%']) {
+    await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
+    await expectNoSideScroll(page);
+    const escaped = await page.evaluate(() =>
+      [...document.querySelectorAll('main *, header *, footer *')]
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          const parent = element.parentElement!.getBoundingClientRect();
+          const outside = box.left < parent.left - 1 || box.right > parent.right + 1;
+          // Text, der breiter ist als sein Knopf oder seine Karte, ändert deren Rand nicht, nur ihre Inhaltsbreite.
+          const textTooWide = element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).overflowX === 'visible';
+          return box.width > 0 && (outside || textTooWide);
+        })
+        .map((element) => `${element.tagName} „${element.textContent!.slice(0, 30)}“`),
+    );
+    expect(escaped, `${where}, ${size}`).toEqual([]);
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+}
+
+test.describe('G2 langer Name und große Schrift brechen nicht aus Karten und Knöpfen aus', () => {
+  for (const viewport of [{ width: 390, height: 844 }, devices['iPhone SE'].viewport]) {
+    test(`${viewport.width} Punkte breit, alle Seiten`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      const email = uniqueEmail('anna');
+      await createAccount(email);
+      await page.goto('/');
+      await expectNothingEscapes(page, 'Startseite');
+      await reachCodePage(page, email);
+      await expectNothingEscapes(page, 'Code');
+      await page.getByLabel('Code', { exact: true }).fill((await latestMail(email)).code);
+      await page.getByRole('button', { name: 'Anmelden' }).click();
+      await page.getByLabel(NAME_QUESTION).fill('A');
+      await page.getByRole('button', { name: 'Weiter' }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expectNothingEscapes(page, 'Name');
+      await page.getByLabel(NAME_QUESTION).fill('WWWWWWWWWWWWWWWWWWWW');
+      await page.getByRole('button', { name: 'Weiter' }).click();
+      await expect(page.getByRole('heading', { name: /^Hallo W+$/ })).toBeVisible();
+      await expectNothingEscapes(page, 'Startseite nach der Anmeldung');
+    });
+  }
 });
 
 test.describe('G3 iPhone SE', () => {
