@@ -51,7 +51,7 @@ describe('Anmelde-Mail (lokale Einstellungen wie im Betrieb)', () => {
   });
 
   it('neue und bestehende Konten bekommen dieselbe Mail', () => {
-    expect(config.match(/"subject": "Dein Bingo-Code: \{\{ \.Token \}\}"/g)).toHaveLength(2);
+    expect(config.match(/"subject": "Dein Pisten-Bingo-Code: \{\{ \.Token \}\}"/g)).toHaveLength(2);
     expect(config.match(/"content_path": "\.\/supabase\/templates\/anmelde-code\.html"/g)).toHaveLength(2);
   });
 
@@ -63,7 +63,7 @@ describe('Anmelde-Mail (lokale Einstellungen wie im Betrieb)', () => {
 
   it('die Anleitung für den Betrieb nennt dieselben Werte wie die lokale Supabase', () => {
     const operations = readFileSync(new URL('../../docs/betrieb.md', import.meta.url), 'utf8');
-    expect(operations).toContain('`Dein Bingo-Code: {{ .Token }}`');
+    expect(operations).toContain('`Dein Pisten-Bingo-Code: {{ .Token }}`');
     expect(operations).toMatch(/Email OTP Expiration.*`3600`/);
     expect(operations).toMatch(/Email OTP Length.*`6`/);
   });

@@ -26,9 +26,9 @@ function pngSize(name: string) {
 }
 
 describe('App-Beschreibung (Web App Manifest)', () => {
-  it('heißt „Bingo“', () => {
-    expect(readManifest().name).toBe('Bingo');
-    expect(readManifest().short_name).toBe('Bingo');
+  it('heißt „Pisten-Bingo“ (seit #38)', () => {
+    expect(readManifest().name).toBe('Pisten-Bingo');
+    expect(readManifest().short_name).toBe('Pisten-Bingo');
   });
 
   it('öffnet ohne Adressleiste', () => {
@@ -66,8 +66,8 @@ describe('Startseite ist für den Home-Bildschirm vorbereitet', () => {
     expect(existsSync(publicFile('icon.svg'))).toBe(true);
   });
 
-  it('zeigt den Namen „Bingo“ unter dem Symbol auf dem iPhone', () => {
-    expect(indexHtml()).toContain('<meta name="apple-mobile-web-app-title" content="Bingo"');
+  it('zeigt den Namen „Pisten-Bingo“ unter dem Symbol auf dem iPhone (seit #38)', () => {
+    expect(indexHtml()).toContain('<meta name="apple-mobile-web-app-title" content="Pisten-Bingo"');
   });
 
   it('ist auf Deutsch und passt sich der Handybreite an', () => {
