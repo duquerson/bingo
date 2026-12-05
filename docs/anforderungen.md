@@ -32,7 +32,7 @@ Einzelheiten (Wortlaut, Grenzfälle) klärt `grill-me` je Issue; sie stehen dann
 
 | ID | Anforderung | Priorität |
 |---|---|---|
-| EIN-01 | Jedes Spiel hat einen Einladungslink zum Teilen (z. B. per Messenger). Wer ihn öffnet und sich anmeldet, ist Mitspieler. Beitreten geht bis zum Spielende. | Muss |
+| EIN-01 | Jedes Spiel hat einen Einladungslink zum Teilen (z. B. per Messenger). Wer ihn öffnet, sich anmeldet und „Beitreten“ tippt, ist Mitspieler; in der App geht es auch mit einem Code. Beitreten geht bis zum Spielende. | Muss |
 | EIN-02 | Der Ersteller kann Mitspieler entfernen und den Einladungslink erneuern; der alte Link geht dann nicht mehr. | Muss |
 
 ## Spielen (SPL)
@@ -107,6 +107,9 @@ Einzelheiten (Wortlaut, Grenzfälle) klärt `grill-me` je Issue; sie stehen dann
 | Zustand | In Vorbereitung, Läuft, Beendet. | `status` (`preparation`, `running`, `ended`) |
 | Verlauf | Liste der erledigten Felder aller Mitspieler, mit Beweisen. | `feed` |
 | Einladungslink | Link, über den man einem Spiel beitritt. | `invite_link` |
+| Einladungscode | 6 Zeichen, mit denen man in der App einem Spiel beitritt; gehört zum Einladungslink. | `invite_code` (Tabelle `game_invites`) |
+| Einladungsseite | Seite, die Link oder Code zuerst zeigen; erst „Beitreten“ macht zum Mitspieler. | `InvitePage` |
+| Beitreten | Mitspieler werden über Link oder Code. | `join` (`join_game`) |
 | Rangliste | Reihenfolge der Mitspieler nach SPL-04. | `leaderboard` |
 | Konto | Wer sich mit einer Mail-Adresse angemeldet hat; dazu gehört der Anzeigename. | `profile` |
 | Anzeigename | Name, unter dem die Mitspieler jemanden sehen. | `display_name` |

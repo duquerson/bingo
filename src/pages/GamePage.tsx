@@ -6,6 +6,7 @@ import {
   checkTitle,
   editableParts,
   firstAllowedEndDate,
+  gameStatus,
   isEndDateValid,
   type Game,
   type GameSettings,
@@ -13,6 +14,7 @@ import {
 import { loadTasks } from '../lib/tasks';
 import { BoardSection } from './BoardSection';
 import { GameSettingsFields, type FieldMessage } from './GameSettingsFields';
+import { InviteCard } from './InviteCard';
 import { Eyebrow, WorkScreen } from './Layout';
 
 type Props = { gameId: string; userId: string; onBack: () => void; onDeleted: () => void };
@@ -136,6 +138,8 @@ function GameSettingsCard({
         Zurück
       </button>
       <h1>{game.title}</h1>
+      {/* Einladen nur der Ersteller und nur, solange man noch beitreten kann (Issue #36). */}
+      {game.creatorId === userId && gameStatus(game, now) !== 'ended' && <InviteCard gameId={game.id} title={game.title} />}
       <BoardSection game={game} initialTasks={tasks} userId={userId} size={draft.size} freeCell={draft.freeCell} />
       <Eyebrow>Einstellungen</Eyebrow>
       <form
@@ -166,7 +170,7 @@ function GameSettingsCard({
   );
 }
 
-/** Ein Spiel (Issues #32, #33): laden, dann Brett und Einstellungen; ohne Netz Meldung mit „Nochmal versuchen“. */
+/** Ein Spiel (Issues #32, #33, #36): laden, dann Brett und Einstellungen; ohne Netz Meldung mit „Nochmal versuchen“. */
 export function GamePage({ gameId, ...props }: Props) {
   const [game, setGame] = useState<Game | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);

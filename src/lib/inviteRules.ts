@@ -2,53 +2,62 @@
 // selbst prüft (gültiger Code, Spielende, höchstens 30 Mitspieler, Durchprobieren), steht in
 // supabase/migrations/20261205170000_invites.sql.
 
-/** Höchstens so viele Mitspieler je Spiel, der Ersteller eingeschlossen (Akzeptanzkriterium). */
-export const MAX_PLAYERS = 30;
-
-/** Wortlaut der Meldungen (Issue #36, „Beispiel“). */
+/** Wortlaut der Meldungen (Issue #36, „Beispiel“); `tooManyAttempts` und `linkCopied` sind im Pull Request dazugekommen. */
 export const INVITE_MESSAGES = {
   invalid: 'Diese Einladung gilt nicht mehr. Frag nach einer neuen.',
   ended: 'Dieses Spiel ist schon vorbei.',
   full: 'Dieses Spiel ist voll.',
   signedOut: 'Du wurdest zu einem Bingo eingeladen. Melde dich an, um mitzuspielen.',
-  tooManyAttempts: '',
-  linkCopied: '',
+  // Nach 10 falschen Codes in 15 Minuten (Sperre gegen Durchprobieren, siehe Migration).
+  tooManyAttempts: 'Zu viele falsche Codes. Versuch es in 15 Minuten noch einmal.',
+  linkCopied: 'Link kopiert.',
 } as const;
 
-/** Bringt einen eingetippten Code in die gespeicherte Form. */
+/** Zeichen eines Codes: Großbuchstaben und Ziffern ohne 0/O und 1/I. */
+const CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
+
+/** Bringt einen eingetippten Code in die gespeicherte Form: Großbuchstaben, ohne Leerzeichen (E4). */
 export function normalizeCode(input: string): string {
-  return input;
+  return input.replace(/\s+/g, '').toUpperCase();
 }
 
-/** Ob ein Code die Form eines Einladungscodes hat. */
+/** Ob ein Code die Form eines Einladungscodes hat; ob es ihn gibt, weiß nur die Datenbank. */
 export function isCodeFormat(code: string): boolean {
-  return code.length < 0;
+  return CODE_PATTERN.test(code);
 }
 
-/** Der Einladungslink zu einem Code. */
+const INVITE_PATH = /^\/einladung\/([^/]+)\/?$/;
+
+/** Der Einladungslink zu einem Code; `origin` ist die Adresse der App, bei einer Vorschau deren eigene. */
 export function inviteLink(origin: string, code: string): string {
-  return `${origin}${code}`;
+  return `${origin}/einladung/${code}`;
 }
 
-/** Der Code aus der Adresse eines Einladungslinks, sonst `null`. */
+/** Der Code aus der Adresse eines Einladungslinks (Groß-/Kleinschreibung egal), sonst `null`. */
 export function codeFromPath(pathname: string): string | null {
-  return pathname ? null : null;
+  const match = INVITE_PATH.exec(pathname);
+  return match?.[1] ? normalizeCode(decodeURIComponent(match[1])) : null;
 }
 
-/** Text für das Teilen-Menü. */
+/** Text für das Teilen-Menü, z. B. „Tritt meinem Bingo ‚Skiurlaub 2027‘ bei: <Link> – in der App: Code K7M3PX“ (E1). */
 export function shareText(title: string, link: string, code: string): string {
-  return `${title}${link}${code}`;
+  return `Tritt meinem Bingo ‚${title}‘ bei: ${link} – in der App: Code ${code}`;
 }
 
-/** Was die Einladungsseite angemeldet zeigt. */
+/** Was die Einladungsseite angemeldet zeigt; `endsOn` als `JJJJ-MM-TT`. */
 export type InviteSummary = { creatorName: string; title: string; size: number; endsOn: string | null };
 
-/** Zeile der Einladungsseite. */
-export function inviteLine(summary: InviteSummary): string {
-  return summary.title;
+/** Zeile der Einladungsseite, z. B. „Tom lädt dich zu ‚Skiurlaub 2027‘ ein · 5×5 · bis 12.03.“; ohne Enddatum ohne „bis …“. */
+export function inviteLine({ creatorName, title, size, endsOn }: InviteSummary): string {
+  const parts = [`${creatorName} lädt dich zu ‚${title}‘ ein`, `${size}×${size}`];
+  if (endsOn !== null) {
+    const [, month, day] = endsOn.split('-');
+    parts.push(`bis ${day}.${month}.`);
+  }
+  return parts.join(' · ');
 }
 
-/** Hinweis bei gleichem Anzeigenamen. */
+/** Hinweis bei gleichem Anzeigenamen im selben Spiel (E6). */
 export function nameTakenText(name: string): string {
-  return name;
+  return `In diesem Spiel heißt schon jemand ${name}. Möchtest du deinen Namen ändern?`;
 }

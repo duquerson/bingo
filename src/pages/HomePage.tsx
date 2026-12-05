@@ -7,6 +7,7 @@ type Props = {
   name: string;
   userId: string;
   onNewGame: () => void;
+  onJoinGame: () => void;
   onOpenGame: (id: string) => void;
   onChangeName: () => void;
   onSignOut: () => void;
@@ -60,16 +61,24 @@ function GameList({ games, userId, onOpenGame }: { games: Game[]; userId: string
   );
 }
 
-/** Startseite nach der Anmeldung (Issue #3, Bildschirm 4) mit „Meine Spiele“ (Issue #32), als Arbeitsbildschirm (#38). */
-export function HomePage({ name, userId, onNewGame, onOpenGame, onChangeName, onSignOut }: Props) {
+/**
+ * Startseite nach der Anmeldung (Issue #3, Bildschirm 4) mit „Meine Spiele“ (Issue #32), als Arbeitsbildschirm (#38);
+ * „Spiel beitreten“ neben „Neues Spiel“ (Issue #36).
+ */
+export function HomePage({ name, userId, onNewGame, onJoinGame, onOpenGame, onChangeName, onSignOut }: Props) {
   const { state, retry } = useMyGames();
   return (
     <WorkScreen>
       <h1>Hallo {name}</h1>
       <Eyebrow>Meine Spiele</Eyebrow>
-      <button type="button" className="new-game" onClick={onNewGame}>
-        Neues Spiel
-      </button>
+      <div className="home-actions">
+        <button type="button" onClick={onNewGame}>
+          Neues Spiel
+        </button>
+        <button type="button" className="outline" onClick={onJoinGame}>
+          Spiel beitreten
+        </button>
+      </div>
       {state.status === 'loading' && <div className="card" aria-busy="true" />}
       {state.status === 'error' && (
         <section className="card">
