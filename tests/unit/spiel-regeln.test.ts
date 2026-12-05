@@ -8,10 +8,12 @@ import {
   editableParts,
   gameStatus,
   isEndDateValid,
+  NEW_GAME,
   sortGames,
   statusLabel,
   summaryLine,
   tasksNeeded,
+  toggleProofType,
   withSize,
   type Game,
   type GameSettings,
@@ -26,7 +28,7 @@ const settings: GameSettings = {
   freeCell: false,
   shufflePerPlayer: true,
   tasksVisibleBeforeStart: false,
-  defaultProofType: 'none',
+  defaultProofTypes: ['none'],
   endsOn: null,
 };
 
@@ -161,5 +163,35 @@ describe('Was sich ändern lässt', () => {
 
   it('V1 Mitspieler ändern nichts', () => {
     expect(editableParts(game(), ANNA, NOW)).toEqual({ settings: false, titleAndEndDate: false, delete: false });
+  });
+});
+
+// Nachtrag vom 05.12.2026: mehrere Nachweise als Häkchen (Szenarien N1–N3, N7).
+describe('Voreinstellung für den Nachweis', () => {
+  it('N1 ein neues Spiel hat nur „Keiner“ angehakt', () => {
+    expect(NEW_GAME.defaultProofTypes).toEqual(['none']);
+  });
+
+  it('N2 „Foto“ anhaken nimmt „Keiner“ weg, „Bestätigung“ kommt dazu', () => {
+    expect(toggleProofType(['none'], 'photo', true)).toEqual(['photo']);
+    expect(toggleProofType(['photo'], 'confirmation', true)).toEqual(['photo', 'confirmation']);
+  });
+
+  it('N3 „Keiner“ anhaken nimmt alle anderen weg', () => {
+    expect(toggleProofType(['photo', 'confirmation'], 'none', true)).toEqual(['none']);
+  });
+
+  it('N7 wird das letzte Häkchen weggenommen, ist wieder „Keiner“ angehakt', () => {
+    expect(toggleProofType(['photo'], 'photo', false)).toEqual(['none']);
+    expect(toggleProofType(['none'], 'none', false)).toEqual(['none']);
+  });
+
+  it('ein Häkchen wegnehmen lässt die übrigen stehen', () => {
+    expect(toggleProofType(['photo', 'video', 'confirmation'], 'video', false)).toEqual(['photo', 'confirmation']);
+  });
+
+  it('Reihenfolge immer Foto, Video, Bestätigung, ohne doppelte', () => {
+    expect(toggleProofType(['confirmation'], 'photo', true)).toEqual(['photo', 'confirmation']);
+    expect(toggleProofType(['photo'], 'photo', true)).toEqual(['photo']);
   });
 });

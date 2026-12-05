@@ -32,6 +32,19 @@ async function signIn(page: Page, name: string): Promise<string> {
 /** Eintrag eines Spiels in „Meine Spiele“. */
 const entry = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
 
+/** Ein Häkchen der Voreinstellung für den Nachweis (Nachtrag vom 05.12.2026). */
+const proof = (page: Page, label: 'Keiner' | 'Foto' | 'Video' | 'Bestätigung') =>
+  page.getByRole('group', { name: 'Nachweis für neue Felder' }).getByLabel(label, { exact: true });
+
+/** Welche der vier Häkchen gesetzt sind. */
+async function checkedProofs(page: Page) {
+  const checked: string[] = [];
+  for (const label of ['Keiner', 'Foto', 'Video', 'Bestätigung'] as const) {
+    if (await proof(page, label).isChecked()) checked.push(label);
+  }
+  return checked;
+}
+
 async function gamesOf(userId: string) {
   const { data } = await adminClient().from('games').select('*').eq('creator_id', userId);
   return data ?? [];
@@ -91,19 +104,20 @@ test.describe('erlaubt', () => {
     await expect(page.getByLabel('Freifeld in der Mitte')).not.toBeChecked();
     await expect(page.getByLabel('Jeder bekommt eine eigene Anordnung')).toBeChecked();
     await expect(page.getByLabel('Mitspieler sehen die Aufgaben schon vor dem Start')).not.toBeChecked();
-    await expect(page.getByLabel('Nachweis für neue Felder')).toHaveValue('none');
+    expect(await checkedProofs(page)).toEqual(['Keiner']);
     await expect(page.getByLabel('Enddatum (freiwillig)')).toHaveValue('');
 
     await page.getByLabel('Titel').fill('Skiurlaub 2027');
     await page.getByLabel('Größe').selectOption('5');
     await page.getByLabel('Freifeld in der Mitte').check();
-    await page.getByLabel('Nachweis für neue Felder').selectOption('photo');
+    await proof(page, 'Foto').check();
+    await proof(page, 'Bestätigung').check();
     await page.getByLabel('Enddatum (freiwillig)').fill(berlinDate(97));
     await page.getByRole('button', { name: 'Spiel anlegen' }).click();
     await expect(page.getByRole('button', { name: 'Spiel löschen' })).toBeVisible();
 
     expect(await gamesOf(tomId)).toMatchObject([
-      { title: 'Skiurlaub 2027', size: 5, free_cell: true, default_proof_type: 'photo', ends_on: berlinDate(97) },
+      { title: 'Skiurlaub 2027', size: 5, free_cell: true, default_proof_types: ['photo', 'confirmation'], ends_on: berlinDate(97) },
     ]);
   });
 
@@ -138,14 +152,14 @@ test.describe('erlaubt', () => {
     await page.reload();
     await openGame(page, 'Skiurlaub 2027');
     await fillAndLeave(page, 'Titel', 'Skiurlaub 2027 am Arlberg');
-    await page.getByLabel('Nachweis für neue Felder').selectOption('confirmation');
+    await proof(page, 'Bestätigung').check();
     await page.getByLabel('Jeder bekommt eine eigene Anordnung').uncheck();
     await page.getByLabel('Mitspieler sehen die Aufgaben schon vor dem Start').check();
     await expect
       .poll(async () => (await gamesOf(tomId))[0])
       .toMatchObject({
         title: 'Skiurlaub 2027 am Arlberg',
-        default_proof_type: 'confirmation',
+        default_proof_types: ['confirmation'],
         shuffle_per_player: false,
         tasks_visible_before_start: true,
       });
@@ -207,7 +221,7 @@ test.describe('erlaubt', () => {
 });
 
 test.describe('verboten', () => {
-  test('V1 Anna sieht die Einstellungen von Toms Spiel, ändert und löscht aber nichts', async ({ page }) => {
+  test('V1, N5 Anna sieht die Einstellungen von Toms Spiel, ändert und löscht aber nichts', async ({ page }) => {
     const tomId = await createAccount(uniqueEmail('tom'), 'Tom');
     const gameId = await createGameFor(tomId, { free_cell: true, ends_on: berlinDate(30) });
     await addPlayer(gameId, await signIn(page, 'Anna'));
@@ -221,17 +235,19 @@ test.describe('verboten', () => {
       'Freifeld in der Mitte',
       'Jeder bekommt eine eigene Anordnung',
       'Mitspieler sehen die Aufgaben schon vor dem Start',
-      'Nachweis für neue Felder',
       'Enddatum (freiwillig)',
     ]) {
       await expect(page.getByLabel(label), label).toBeDisabled();
+    }
+    for (const label of ['Keiner', 'Foto', 'Video', 'Bestätigung'] as const) {
+      await expect(proof(page, label), label).toBeDisabled();
     }
     await expect(page.getByLabel('Freifeld in der Mitte')).toBeChecked();
     await expect(page.getByRole('button', { name: 'Spiel löschen' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Enddatum entfernen' })).toHaveCount(0);
   });
 
-  test('V3 nach dem Start: nur Titel und Enddatum änderbar, kein Löschen', async ({ page }) => {
+  test('V3, N4 nach dem Start: nur Titel und Enddatum änderbar, kein Löschen', async ({ page }) => {
     const tomId = await signIn(page, 'Tom');
     await startGame(await createGameFor(tomId));
     await page.reload();
@@ -243,9 +259,11 @@ test.describe('verboten', () => {
       'Freifeld in der Mitte',
       'Jeder bekommt eine eigene Anordnung',
       'Mitspieler sehen die Aufgaben schon vor dem Start',
-      'Nachweis für neue Felder',
     ]) {
       await expect(page.getByLabel(label), label).toBeDisabled();
+    }
+    for (const label of ['Keiner', 'Foto', 'Video', 'Bestätigung'] as const) {
+      await expect(proof(page, label), label).toBeDisabled();
     }
     await expect(page.getByRole('button', { name: 'Spiel löschen' })).toHaveCount(0);
   });
@@ -290,6 +308,49 @@ test.describe('verboten', () => {
     await page.getByLabel('Enddatum (freiwillig)').fill(berlinDate(-3));
     await expect(page.getByRole('alert')).toHaveText('Das Enddatum muss in der Zukunft liegen.');
     expect((await gamesOf(tomId))[0]?.ends_on).toBeNull();
+  });
+});
+
+test.describe('mehrere Nachweise (Nachtrag vom 05.12.2026)', () => {
+  test('N1–N3 Häkchen: „Foto“ nimmt „Keiner“ weg, „Bestätigung“ kommt dazu, „Keiner“ nimmt alle weg; sofort gespeichert', async ({
+    page,
+  }) => {
+    const tomId = await signIn(page, 'Tom');
+    await createGameFor(tomId);
+    await page.reload();
+    await openGame(page, 'Skiurlaub 2027');
+    expect(await checkedProofs(page)).toEqual(['Keiner']);
+    await proof(page, 'Foto').check();
+    await expect.poll(() => checkedProofs(page)).toEqual(['Foto']);
+    await proof(page, 'Bestätigung').check();
+    await expect.poll(() => checkedProofs(page)).toEqual(['Foto', 'Bestätigung']);
+    await expect.poll(async () => (await gamesOf(tomId))[0]?.default_proof_types).toEqual(['photo', 'confirmation']);
+    await proof(page, 'Keiner').check();
+    await expect.poll(() => checkedProofs(page)).toEqual(['Keiner']);
+    await expect.poll(async () => (await gamesOf(tomId))[0]?.default_proof_types).toEqual(['none']);
+  });
+
+  test('N7 das letzte Häkchen wegnehmen: „Keiner“ ist wieder angehakt', async ({ page }) => {
+    const tomId = await signIn(page, 'Tom');
+    await createGameFor(tomId, { default_proof_types: ['photo'] });
+    await page.reload();
+    await openGame(page, 'Skiurlaub 2027');
+    await proof(page, 'Foto').uncheck();
+    await expect.poll(() => checkedProofs(page)).toEqual(['Keiner']);
+    await expect.poll(async () => (await gamesOf(tomId))[0]?.default_proof_types).toEqual(['none']);
+  });
+
+  test('N8 ohne Netz: Meldung, die Häkchen springen auf den gespeicherten Stand zurück', async ({ page, context }) => {
+    const tomId = await signIn(page, 'Tom');
+    await createGameFor(tomId);
+    await page.reload();
+    await openGame(page, 'Skiurlaub 2027');
+    await context.setOffline(true);
+    await proof(page, 'Video').check();
+    await expect(page.getByRole('alert')).toHaveText(OFFLINE);
+    await expect.poll(() => checkedProofs(page)).toEqual(['Keiner']);
+    await context.setOffline(false);
+    expect((await gamesOf(tomId))[0]?.default_proof_types).toEqual(['none']);
   });
 });
 

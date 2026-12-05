@@ -56,7 +56,7 @@ describe('anlegen (erlaubt)', () => {
       free_cell: false,
       shuffle_per_player: true,
       tasks_visible_before_start: false,
-      default_proof_type: 'none',
+      default_proof_types: ['none'],
       ends_on: null,
       started_at: null,
     });
@@ -71,7 +71,7 @@ describe('anlegen (erlaubt)', () => {
       free_cell: true,
       shuffle_per_player: false,
       tasks_visible_before_start: true,
-      default_proof_type: 'photo',
+      default_proof_types: ['photo', 'confirmation'],
       ends_on: berlinDate(10),
     });
     expect(error).toBeNull();
@@ -132,8 +132,16 @@ describe('Regeln für die Einstellungen', () => {
     expect(await gameInDatabase(id)).toMatchObject({ size: 4, free_cell: false });
   });
 
-  it('nur bekannte Nachweise als Voreinstellung', async () => {
-    expect((await tom.from('games').insert({ title: 'X', size: 5, default_proof_type: 'stempel' })).error).not.toBeNull();
+  it('N6 unbekannter Nachweis, „Keiner“ mit „Foto“ oder gar kein Häkchen werden abgelehnt', async () => {
+    for (const types of [['stempel'], ['none', 'photo'], [], ['photo', 'photo']]) {
+      const { error } = await tom.from('games').insert({ title: 'X', size: 5, default_proof_types: types });
+      expect(error, JSON.stringify(types)).not.toBeNull();
+    }
+  });
+
+  it('N2 mehrere Nachweise als Voreinstellung sind erlaubt', async () => {
+    const { error } = await tom.from('games').insert({ title: 'X', size: 5, default_proof_types: ['photo', 'video', 'confirmation'] });
+    expect(error).toBeNull();
   });
 
   it('V5 Enddatum heute oder früher wird abgelehnt, morgen geht', async () => {
@@ -160,7 +168,7 @@ describe('vor dem Start (erlaubt)', () => {
     const id = await tomsGame();
     const change = {
       title: 'Skiurlaub 2027 neu',
-      default_proof_type: 'video',
+      default_proof_types: ['video', 'confirmation'],
       shuffle_per_player: false,
       tasks_visible_before_start: true,
       size: 7,
@@ -183,10 +191,10 @@ describe('vor dem Start (erlaubt)', () => {
     const tomsIpad = await signedInClient((await adminClient().auth.admin.getUserById(tomId)).data.user!.email!);
     await Promise.all([
       tom.from('games').update({ title: 'Vom iPhone' }).eq('id', id),
-      tomsIpad.from('games').update({ default_proof_type: 'photo' }).eq('id', id),
+      tomsIpad.from('games').update({ default_proof_types: ['photo'] }).eq('id', id),
     ]);
     await tomsIpad.from('games').update({ title: 'Vom iPad' }).eq('id', id);
-    expect(await gameInDatabase(id)).toMatchObject({ title: 'Vom iPad', default_proof_type: 'photo' });
+    expect(await gameInDatabase(id)).toMatchObject({ title: 'Vom iPad', default_proof_types: ['photo'] });
   });
 });
 
@@ -201,7 +209,7 @@ describe('nach dem Start', () => {
     expect((await tom.from('games').update({ ends_on: null }).eq('id', id)).error).toBeNull();
   });
 
-  it('V3 Größe, Freifeld, Schalter und Voreinstellung lassen sich nicht mehr ändern', async () => {
+  it('V3, N4 Größe, Freifeld, Schalter und Voreinstellung lassen sich nicht mehr ändern', async () => {
     const id = await tomsGame();
     await startGame(id);
     const before = await gameInDatabase(id);
@@ -210,7 +218,8 @@ describe('nach dem Start', () => {
       { free_cell: true },
       { shuffle_per_player: false },
       { tasks_visible_before_start: true },
-      { default_proof_type: 'photo' },
+      { default_proof_types: ['photo'] },
+      { default_proof_types: ['video', 'confirmation'] },
     ]) {
       const { error } = await tom.from('games').update(change).eq('id', id);
       expect(error, JSON.stringify(change)).not.toBeNull();
@@ -247,10 +256,10 @@ describe('Mitspielerin Anna (V1)', () => {
     expect(data).toEqual([{ title: 'Skiurlaub 2027', creator_id: tomId }]);
   });
 
-  it('V1 Anna ändert weder Titel noch Einstellungen noch Enddatum', async () => {
+  it('V1, N5 Anna ändert weder Titel noch Einstellungen noch Voreinstellung noch Enddatum', async () => {
     const id = await tomsGame();
     const before = await gameInDatabase(id);
-    for (const change of [{ title: 'Annas Spiel' }, { size: 3 }, { default_proof_type: 'photo' }, { ends_on: berlinDate(4) }]) {
+    for (const change of [{ title: 'Annas Spiel' }, { size: 3 }, { default_proof_types: ['photo'] }, { ends_on: berlinDate(4) }]) {
       await anna.from('games').update(change).eq('id', id);
     }
     expect(await gameInDatabase(id)).toEqual(before);
