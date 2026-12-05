@@ -227,8 +227,8 @@ test.describe('verboten', () => {
     await page.getByLabel(NAME_QUESTION).fill('Anna');
     await page.getByRole('button', { name: 'Weiter' }).click();
     await expect(page.getByRole('heading', { name: 'Hallo Anna', exact: true })).toBeVisible();
-    await page.goto('/');
-    expect(await page.evaluate(async () => (await document.fonts.ready, document.fonts.check('16px Anton')))).toBe(true);
+    // Der Kopf „Pisten-Bingo“ steht in Anton; der Browser lädt die Schrift, sobald er sie zum ersten Mal braucht.
+    await expect.poll(() => page.evaluate(() => document.fonts.check('16px Anton'))).toBe(true);
     expect(foreign).toEqual([]);
     expect(fonts.length).toBeGreaterThan(0);
     for (const font of fonts) expect(new URL(font).origin).toBe(new URL(baseURL!).origin);
