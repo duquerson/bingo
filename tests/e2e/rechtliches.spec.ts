@@ -6,6 +6,8 @@ import { createAccount, latestMail, uniqueEmail } from '../support/local-supabas
 // Die Adressen stehen hier absichtlich noch einmal ausgeschrieben: Der Test prüft die App gegen den Text des Issues,
 // nicht gegen sich selbst.
 // Reihenfolge und Trennzeichen wie in der Fußzeile der Vereinsseite (Anmerkung aus der Vorschau, 04.12.2026).
+// Festes Jahr wie auf der Vereinsseite (sebivtt/scpp-homepage#4, F7).
+const COPYRIGHT = '© 2026 Ski Club Piste&Prosecco';
 const LINKS = [
   { name: 'Impressum', url: 'https://scpisteundprosecco.de/impressum' },
   { name: 'Datenschutz', url: 'https://scpisteundprosecco.de/datenschutz' },
@@ -22,7 +24,16 @@ async function fakeClubSite(context: BrowserContext) {
 async function expectLegalLinks(page: Page, above: { boundingBox(): Promise<{ y: number; height: number } | null> }) {
   const aboveBox = await above.boundingBox();
   const footer = page.getByRole('contentinfo');
-  await expect(footer).toHaveText('Impressum · Datenschutz');
+  // Wie auf der Vereinsseite: links der Copyright-Hinweis, rechts „Impressum · Datenschutz“ (Vorschau, 05.12.2026).
+  const copyright = footer.getByText(COPYRIGHT, { exact: true });
+  const links = footer.getByText('Impressum · Datenschutz', { exact: true });
+  await expect(copyright).toBeVisible();
+  await expect(links).toBeVisible();
+  // Auf dem iPhone untereinander und linksbündig, der Copyright-Hinweis oben.
+  const copyrightBox = (await copyright.boundingBox())!;
+  const linksBox = (await links.boundingBox())!;
+  expect(linksBox.y).toBeGreaterThanOrEqual(copyrightBox.y + copyrightBox.height);
+  expect(linksBox.x).toBeCloseTo(copyrightBox.x, 0);
   // Wie auf der Vereinsseite: immer ganz unten am Bildschirm, über einem dezenten Strich (Vorschau, 04.12.2026).
   const footerBox = await footer.boundingBox();
   expect(footerBox!.y + footerBox!.height).toBeCloseTo(page.viewportSize()!.height, 0);
@@ -42,6 +53,24 @@ async function expectLegalLinks(page: Page, above: { boundingBox(): Promise<{ y:
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+/**
+ * Mit genug Platz (Rechner, iPhone quer) wie auf der Vereinsseite in einer Zeile: Copyright links, Links rechtsbündig.
+ * Danach wieder iPhone-Größe.
+ */
+async function expectSideBySideWhenWide(page: Page) {
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const footer = page.getByRole('contentinfo');
+  const footerBox = (await footer.boundingBox())!;
+  const padding = await footer.evaluate((element) => parseFloat(getComputedStyle(element).paddingRight));
+  const copyrightBox = (await footer.getByText(COPYRIGHT, { exact: true }).boundingBox())!;
+  const linksBox = (await footer.getByText('Impressum · Datenschutz', { exact: true }).boundingBox())!;
+  expect(linksBox.y).toBeCloseTo(copyrightBox.y, 0);
+  expect(linksBox.x).toBeGreaterThan(copyrightBox.x + copyrightBox.width);
+  expect(linksBox.x + linksBox.width).toBeCloseTo(footerBox.x + footerBox.width - padding, 0);
+  await page.setViewportSize(size);
+}
+
 /** Tippt auf den Link und prüft, dass die Seite der Vereinsseite in einem neuen Fenster aufgeht. */
 async function openInNewWindow(page: Page, name: string, url: string) {
   const popupOpened = page.context().waitForEvent('page');
@@ -58,6 +87,7 @@ test.describe('erlaubt', () => {
     await page.goto('/');
     await page.getByLabel('Deine Mail-Adresse').fill('ben@example.org');
     await expectLegalLinks(page, page.getByRole('button', { name: 'Code schicken' }));
+    await expectSideBySideWhenWide(page);
 
     for (const { name, url } of LINKS) {
       await openInNewWindow(page, name, url);
