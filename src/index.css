@@ -322,9 +322,22 @@ select {
   background-repeat: no-repeat;
 }
 
-/* Leeres Datumsfeld auf dem iPhone so hoch wie die übrigen Felder. */
+/*
+ * Datumsfeld: Safari auf dem iPhone zeichnet es als eigenes Bedienelement mit fester Mindestbreite, das über den Rand
+ * der Karte ragte (Vorschau zu #32). Ohne dieses Aussehen und ohne Mindestbreite hält es sich an die Breite der Karte;
+ * leer bleibt es so hoch wie die übrigen Felder, das Datum steht links wie der Text der anderen Felder.
+ */
 input[type='date'] {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
   min-height: 3.2rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 /* Schalter: Kästchen links, Text daneben; der ganze Text lässt sich antippen. */
