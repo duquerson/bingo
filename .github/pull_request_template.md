@@ -34,6 +34,8 @@
 
 <!-- Neue oder geänderte Tabellen, Speicherorte, Zugriffsregeln: welche Dateien. Sonst „nicht betroffen“. -->
 
+- Datenschutzerklärung der Vereinsseite (Regel in `CLAUDE.md`, Abschnitt „Datenschutz und Sicherheit“): Link zum Issue in `sebivtt/scpp-homepage`, sonst „nicht betroffen“ mit Grund.
+
 ## Neue Pakete
 
 <!-- Wofür, warum nicht selbst gelöst, wird es gepflegt, welche Lizenz? Sonst „keine“. -->
