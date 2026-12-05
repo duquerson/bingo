@@ -482,6 +482,182 @@ button.danger {
   margin-bottom: var(--space-l);
 }
 
+/* --- Brett füllen (#33) --- */
+
+/* Nur für die Vorlesefunktion, z. B. „Feld 3:“ vor der Aufgabe. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Das Brett nutzt die ganze Breite ohne Karte, damit auch 7×7 auf dem iPhone groß genug zum Antippen ist (G7). */
+.board {
+  display: grid;
+  gap: 3px;
+  margin-bottom: var(--space-m);
+}
+
+.board .cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0.15rem;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--color-text);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+.board[data-size='6'] .cell,
+.board[data-size='7'] .cell {
+  font-size: 0.6rem;
+}
+
+.board .cell.free {
+  justify-content: center;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--sun);
+}
+
+/* Das Feld, mit dem getauscht werden soll. */
+.board .cell.picked {
+  box-shadow: inset 0 0 0 3px var(--violet-strong);
+}
+
+/* Text höchstens vier Zeilen, in der Mitte des Felds unter den Zeichen. */
+.cell-text {
+  display: -webkit-box;
+  margin-block: auto;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* Zeichen für den Nachweis oben rechts; bei wenig Platz werden sie kleiner statt aus dem Feld zu ragen. */
+.proof-icons {
+  display: flex;
+  flex: none;
+  align-self: flex-end;
+  gap: 1px;
+  max-width: 100%;
+}
+
+.proof-icons svg {
+  flex: 0 1 auto;
+  min-width: 0;
+  width: 0.75rem;
+  height: auto;
+  aspect-ratio: 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board-status p {
+  margin: 0 0 var(--space-xs);
+  font-size: 1rem;
+}
+
+.board-status {
+  margin-bottom: var(--space-l);
+}
+
+.swap-hint {
+  margin-bottom: var(--space-l);
+}
+
+.swap-hint p {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.parked ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parked li {
+  padding: var(--space-s) 0;
+  border-top: 1px solid var(--color-line);
+  overflow-wrap: anywhere;
+}
+
+.parked li button {
+  margin-top: var(--space-xs);
+  padding: var(--space-xs) 0;
+  text-align: left;
+}
+
+/* Fenster eines Felds: über der Seite, so breit wie der Inhalt, mit eigener Bildlaufleiste, falls es nicht passt. */
+.cell-dialog {
+  width: calc(100% - 2 * var(--gutter));
+  max-width: var(--content-width);
+  max-height: calc(100dvh - 2 * var(--gutter));
+  padding: var(--space-xl) var(--gutter);
+  border: none;
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+}
+
+.cell-dialog::backdrop {
+  background: color-mix(in srgb, var(--navy) 60%, transparent);
+}
+
+.cell-dialog h2 {
+  margin: 0 0 var(--space-m);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.cell-dialog p {
+  margin: 0 0 var(--space-l);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.cell-dialog .message,
+.cell-dialog .hint {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* Wie die übrigen Felder; mindestens 16 px Schrift, sonst vergrößert Safari die Seite beim Tippen. */
+.cell-dialog textarea {
+  width: 100%;
+  padding: var(--space-m) var(--control-padding);
+  border: 2px solid var(--violet-strong);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 1.25rem;
+  color: var(--navy);
+  background: var(--white);
+  resize: none;
+}
+
 /* --- Fußzeile wie auf der Vereinsseite (#26) --- */
 
 /* So breit wie der Inhalt der Vereinsseite (40rem): Sonst passen Copyright und Links in Safari nicht nebeneinander. */

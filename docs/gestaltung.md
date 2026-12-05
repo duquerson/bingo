@@ -24,6 +24,7 @@ Wo die Farbe nicht aus `src/index.css` kommen kann (`index.html`, `public/manife
 
 - **Blauviolette Seiten:** Startseite ohne Anmeldung, Code, Name, Meldungen beim Start. Oben Logo und „Pisten-Bingo“, darunter der Inhalt auf einer Karte, unten die Bergkette. Auch in dunkler Darstellung blauviolett; nur die Karte wird dunkel. Baustein: `BrandScreen` in `src/pages/Layout.tsx`.
 - **Arbeitsbildschirme:** alles nach der Anmeldung. Blauvioletter Kopf mit „Pisten-Bingo“, darunter heller Grund (dunkel: Nachtblau) mit Karten. Baustein: `WorkScreen`. In „Meine Spiele“ ist jedes Spiel eine Karte zum Antippen, Titel in Anton; „Zurück“ steht klein oben links.
+- **Brett (#33):** ohne Karte über die ganze Breite, jedes Feld ein weißes (dunkel: nachtblaues) Kästchen, das Freifeld Sonnengelb mit „Frei“. In der Ecke oben rechts kleine Zeichen für die Nachweise (Kamera, Filmkamera, Person mit Haken) in Schriftfarbe; sie werden kleiner, statt aus dem Feld zu ragen. Das Fenster eines Felds ist eine Karte über der abgedunkelten Seite.
 
 ## Schriften
 
