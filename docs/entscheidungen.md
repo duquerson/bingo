@@ -133,3 +133,15 @@ Umsetzung von ANM-01 und ANM-02 nach der Klärung im Issue #3 (Protokoll und Sze
 9. **Schlüssel der lokalen Supabase für Tests aus `supabase status`**, nicht fest im Repo: Auch die lokalen Standardschlüssel gehören nicht in den Code (`CONTRIBUTING.md`, Abschnitt 4), und die Tests brechen ab, wenn die Adresse nicht lokal ist.
 10. **Adresse der Datenbank beim Bauen prüfen** (Fund aus der Vorschau): Stand in `VITE_SUPABASE_URL` die Adresse mit `/rest/v1`, baute GitHub die App trotzdem, und erst die Anmeldung scheiterte. Jetzt bricht das Bauen mit einer Meldung ab, die auf `docs/betrieb.md`, Schritt B5, verweist. Unter der allgemeinen Fehlermeldung der App steht zusätzlich ein kurzer technischer Hinweis (z. B. „404“), damit ein Fehler ohne Suche im Protokoll gemeldet werden kann.
 11. **Rechte an Tabellen immer ausdrücklich vergeben** (Fund aus der Vorschau): Die Supabase-Projekte online geben neuen Tabellen keine Rechte von selbst, die lokale tat es bisher. Die erste Migration hatte deshalb lokal funktioniert, online aber nicht (Fehler 42501). Die lokale Supabase ist jetzt gleich eingestellt (`auto_expose_new_tables: false`), damit die Rechte-Tests so etwas künftig selbst finden.
+
+## 2026-12-04 Datenschutz und Impressum (#26)
+
+Impressum und Datenschutzerklärung stehen nur auf der Vereinsseite (`https://scpisteundprosecco.de/impressum` und `/datenschutz`) und gelten auch für Bingo; die Datenschutzerklärung dort hat einen eigenen Abschnitt „Bingo“. Entschieden in `sebivtt/scpp-homepage`, `docs/entscheidungen.md`, 04.12.2026, Nr. 5 und 5a; umgesetzt in `sebivtt/scpp-homepage#3`. Bingo verlinkt nur dorthin (Klärung im Issue #26).
+
+Folge für dieses Repo: Ändert eine Entscheidung hier, welche Daten Bingo speichert, wo oder wie lange, muss der Abschnitt „Bingo“ auf der Vereinsseite nachgezogen werden (Issue in `sebivtt/scpp-homepage`).
+
+### Von der KI entschieden (technisch)
+
+1. **Ein Baustein `LegalLinks` für beide Seiten** (Anmeldeformular und Startseite nach der Anmeldung), mit den beiden Adressen als einziger Stelle im Code. Aufgebaut wie die Fußzeile der Vereinsseite (Sebastian in der Vorschau, 04.12.2026): „Impressum · Datenschutz“ in dieser Reihenfolge, kleinere Schrift, immer ganz unten am Bildschirm über einem dezenten Strich. Wie dort steht links „© 2026 Ski Club Piste&Prosecco“ mit festem Jahr und rechts „Impressum · Datenschutz“, auf dem iPhone hochkant untereinander (Sebastian in der Vorschau, 05.12.2026: „Die Seiten sollen da identisch sein.“). Abweichend davon die Farbe der Links (die von Bingo, damit sie auch im dunklen Modus lesbar sind) und das neue Fenster (Nr. 2).
+2. **Neues Fenster mit `noopener`:** Die fremde Seite bekommt keinen Zugriff auf das Bingo-Fenster und kann es nicht umleiten; das Eingetippte bleibt stehen.
+3. **Nur auf den zwei Seiten aus dem Issue,** nicht auf der Code-Seite, beim Namen oder bei Fehlermeldungen: Das Issue verlangt sie dort nicht, und auf diesen Seiten soll nichts vom einen nächsten Schritt ablenken. Von der Code-Seite kommt man über „Andere Mail-Adresse“ zurück zum Anmeldeformular.

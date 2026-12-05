@@ -38,6 +38,11 @@ body {
   margin: 0 auto;
 }
 
+/* Folgt die Fußzeile, hält sie den Abstand zum unteren Rand; sonst zählte er doppelt (unabhängige Prüfung zu #26, B2). */
+.page:has(+ .legal) {
+  padding-bottom: 24px;
+}
+
 .page h1 {
   margin: 0 0 24px;
   font-size: 2.5rem;
@@ -101,6 +106,43 @@ body {
 
 .page button:disabled {
   opacity: 0.5;
+}
+
+/* Wie auf der Vereinsseite: Die Seite füllt mindestens den Bildschirm, damit die Fußzeile immer ganz unten steht. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+#root > main {
+  flex: 1;
+  width: 100%;
+}
+
+/* Fußzeile wie auf der Vereinsseite: dezenter Strich darüber, kleinere Schrift, Copyright und Links nebeneinander. */
+/* Breiter als der Inhalt (480px), so breit wie der Inhalt der Vereinsseite (40rem): Sonst passen Copyright und Links mit
+   breiteren Schriften (z. B. Safari) nicht nebeneinander. */
+.legal {
+  width: 100%;
+  max-width: 40rem;
+  margin: 24px auto 0;
+  padding: 16px calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px)
+    calc(env(safe-area-inset-left) + 24px);
+  border-top: 1px solid var(--color-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  /* Copyright links, Links rechts; reicht der Platz nicht, rutschen die Links linksbündig darunter (wie die Vereinsseite). */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.legal a {
+  color: var(--color-accent);
+  text-underline-offset: 0.15em;
 }
 
 .page .message {

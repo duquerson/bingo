@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { MESSAGES, sendCode, type PendingSignIn } from '../lib/auth';
 import { isValidEmail } from '../lib/email';
+import { LegalLinks } from './LegalLinks';
 
 type Props = { notice: string | null; onSent: (pending: PendingSignIn) => void };
 
@@ -25,26 +26,28 @@ export function SignInPage({ notice, onSent }: Props) {
   }
 
   return (
-    <main className="page">
-      <h1>Bingo</h1>
-      <form onSubmit={submit} noValidate>
-        <label htmlFor="email">Deine Mail-Adresse</label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        {message && <p className="message" role="alert">{message}</p>}
-        <button type="submit" disabled={busy}>
-          Code schicken
-        </button>
-      </form>
-      {/* Platz für „Datenschutz · Impressum“ (#26). */}
-    </main>
+    <>
+      <main className="page">
+        <h1>Bingo</h1>
+        <form onSubmit={submit} noValidate>
+          <label htmlFor="email">Deine Mail-Adresse</label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          {message && <p className="message" role="alert">{message}</p>}
+          <button type="submit" disabled={busy}>
+            Code schicken
+          </button>
+        </form>
+      </main>
+      <LegalLinks />
+    </>
   );
 }
