@@ -275,6 +275,16 @@ test.describe('erlaubt', () => {
     // Ein leeres Feld lässt sich nach dem Start nicht mehr füllen.
     await expect(cell(page, 1)).toBeDisabled();
   });
+  test('nach dem Start springt „Speichern und weiter“ zum nächsten gefüllten Feld', async ({ page }) => {
+    const tomId = await signIn(page, 'Tom');
+    const gameId = await createGameFor(tomId);
+    await addTasks(gameId, [LIFT, KOPFSTAND]);
+    await startGame(gameId);
+    await openGame(page);
+    await cell(page, 1).click();
+    await dialog(page, 1).getByRole('button', { name: 'Speichern und weiter' }).click();
+    await expect(dialog(page, 3).getByLabel('Aufgabe')).toHaveValue('Kopfstand mit Skiern');
+  });
 });
 
 test.describe('verboten', () => {
