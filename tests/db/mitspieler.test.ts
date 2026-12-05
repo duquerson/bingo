@@ -22,7 +22,6 @@ type Listed = { user_id: string; display_name: string; removed: boolean };
 let tomId: string;
 let annaId: string;
 let benId: string;
-let carlaId: string;
 let tom: SupabaseClient;
 let anna: SupabaseClient;
 let ben: SupabaseClient;
@@ -74,7 +73,7 @@ beforeAll(async () => {
   ({ client: tom, id: tomId } = await account('Tom'));
   ({ client: anna, id: annaId } = await account('Anna'));
   ({ client: ben, id: benId } = await account('Ben'));
-  ({ client: carla, id: carlaId } = await account('Carla'));
+  ({ client: carla } = await account('Carla'));
 }, 60_000);
 
 describe('Mitspieler sehen', () => {
@@ -90,9 +89,14 @@ describe('Mitspieler sehen', () => {
   });
 
   it('Gegenprobe zu M1: Namen von Leuten aus keinem gemeinsamen Spiel sieht niemand', async () => {
-    await gameWithAnnaAndBen();
-    expect((await anna.from('profiles').select('display_name').eq('id', carlaId)).data).toEqual([]);
-    expect((await carla.from('profiles').select('display_name').eq('id', benId)).data).toEqual([]);
+    // Eigene Konten, weil Anna, Ben und Carla in anderen Tests gemeinsame Spiele bekommen.
+    const ella = await account('Ella');
+    const finn = await account('Finn');
+    const gameId = await createGameFor(ella.id);
+    await addPlayer(gameId, annaId);
+    expect((await anna.from('profiles').select('display_name').eq('id', ella.id)).data).toEqual([{ display_name: 'Ella' }]);
+    expect((await anna.from('profiles').select('display_name').eq('id', finn.id)).data).toEqual([]);
+    expect((await finn.client.from('profiles').select('display_name').eq('id', ella.id)).data).toEqual([]);
   });
 
   it('Fremde sehen die Mitspielerliste eines Spiels nicht', async () => {
@@ -214,15 +218,20 @@ describe('verboten', () => {
 
   it('Tom kann niemanden auf „Entfernt“ setzen, der gar nicht mitspielt (sonst sähe er fremde Namen)', async () => {
     const gameId = await gameWithAnnaAndBen();
-    expect((await rpc(tom, 'remove_player', { game: gameId, player: carlaId })).error).not.toBeNull();
+    const stranger = await account('Gerd');
+    expect((await rpc(tom, 'remove_player', { game: gameId, player: stranger.id })).error).not.toBeNull();
     expect(await removedOf(gameId)).toEqual([]);
-    expect((await tom.from('profiles').select('display_name').eq('id', carlaId)).data).toEqual([]);
+    expect((await tom.from('profiles').select('display_name').eq('id', stranger.id)).data).toEqual([]);
     // Gegenprobe: Ben, der mitspielt, kann er entfernen.
     expect((await rpc(tom, 'remove_player', { game: gameId, player: benId })).error).toBeNull();
   });
 
   it('V11 Ben (entfernt) sieht nichts mehr vom Spiel, auch nicht direkt über die Datenbank', async () => {
-    const gameId = await gameWithAnnaAndBen({ tasks_visible_before_start: true });
+    // Eigenes Konto für Ben, weil Ben und Anna in anderen Tests noch gemeinsame Spiele haben.
+    const { client: ben, id: benId } = await account('Ben');
+    const gameId = await createGameFor(tomId, { tasks_visible_before_start: true });
+    await addPlayer(gameId, annaId);
+    await addPlayer(gameId, benId);
     await addTasks(gameId, [{ row_index: 0, column_index: 0, text: 'Kopfstand mit Skiern' }]);
     expect((await ben.from('tasks').select('text').eq('game_id', gameId)).data).toHaveLength(1);
     await rpc(tom, 'remove_player', { game: gameId, player: benId });
