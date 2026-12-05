@@ -327,28 +327,33 @@ test.describe('Befunde der unabhängigen Prüfung', () => {
     expect(count).toBe(0);
   });
 
-  test('Befund 7: lädt der Code nicht, hilft „Nochmal versuchen“; alte Meldungen verschwinden', async ({ page }) => {
-    await page.addInitScript(() => {
-      let calls = 0;
-      Object.defineProperty(navigator, 'clipboard', {
-        value: { writeText: () => (calls++ === 0 ? Promise.reject(new Error('verweigert')) : Promise.resolve()) },
+  test.describe(() => {
+    // Ohne Service Worker, weil Playwright sonst die Anfragen der Seite nicht abfangen kann (wie in spiele.spec.ts).
+    test.use({ serviceWorkers: 'block' });
+
+    test('Befund 7: lädt der Code nicht, hilft „Nochmal versuchen“; alte Meldungen verschwinden', async ({ page }) => {
+      await page.addInitScript(() => {
+        let calls = 0;
+        Object.defineProperty(navigator, 'clipboard', {
+          value: { writeText: () => (calls++ === 0 ? Promise.reject(new Error('verweigert')) : Promise.resolve()) },
+        });
       });
+      const tomId = await signIn(page, 'Tom');
+      const gameId = await createGameFor(tomId);
+      const code = await codeOf(gameId);
+      await page.route(/\/rest\/v1\/game_invites/, (route) => route.abort());
+      await page.reload();
+      await page.getByRole('listitem').filter({ hasText: 'Skiurlaub 2027' }).getByRole('button').click();
+      await page.getByRole('button', { name: 'Nochmal versuchen' }).waitFor();
+      await page.unroute(/\/rest\/v1\/game_invites/);
+      await page.getByRole('button', { name: 'Nochmal versuchen' }).click();
+      await expect(page.getByText(`Code für die App: ${code}`)).toBeVisible();
+      await page.getByRole('button', { name: 'Link kopieren' }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await page.getByRole('button', { name: 'Link kopieren' }).click();
+      await expect(page.getByText('Link kopiert.')).toBeVisible();
+      await expect(page.getByRole('alert')).toHaveCount(0);
     });
-    const tomId = await signIn(page, 'Tom');
-    const gameId = await createGameFor(tomId);
-    const code = await codeOf(gameId);
-    await page.route('**/rest/v1/game_invites*', (route) => route.abort());
-    await page.reload();
-    await page.getByRole('listitem').filter({ hasText: 'Skiurlaub 2027' }).getByRole('button').click();
-    await page.getByRole('button', { name: 'Nochmal versuchen' }).waitFor();
-    await page.unroute('**/rest/v1/game_invites*');
-    await page.getByRole('button', { name: 'Nochmal versuchen' }).click();
-    await expect(page.getByText(`Code für die App: ${code}`)).toBeVisible();
-    await page.getByRole('button', { name: 'Link kopieren' }).click();
-    await expect(page.getByRole('alert')).toBeVisible();
-    await page.getByRole('button', { name: 'Link kopieren' }).click();
-    await expect(page.getByText('Link kopiert.')).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });
 
