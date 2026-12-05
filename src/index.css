@@ -38,6 +38,11 @@ body {
   margin: 0 auto;
 }
 
+/* Folgt die Fußzeile, hält sie den Abstand zum unteren Rand; sonst zählte er doppelt (unabhängige Prüfung zu #26, B2). */
+.page:has(+ .legal) {
+  padding-bottom: 24px;
+}
+
 .page h1 {
   margin: 0 0 24px;
   font-size: 2.5rem;
