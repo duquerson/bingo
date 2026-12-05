@@ -138,7 +138,7 @@ export function PlayersSection({ gameId, initialPlayers, userId, creatorId, ende
         )}
       </section>
       {userId !== creatorId && !ended && (
-        <button type="button" className="danger" disabled={busy} onClick={leave}>
+        <button type="button" className="danger leave" disabled={busy} onClick={leave}>
           Austreten
         </button>
       )}

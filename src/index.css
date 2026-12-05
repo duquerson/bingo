@@ -463,6 +463,11 @@ button.danger {
   font-size: 1rem;
 }
 
+/* Abstand zu „Einstellungen“ darunter, wie zwischen zwei Karten. */
+button.danger.leave {
+  margin: 0 0 var(--space-xl);
+}
+
 .card .player-list-heading {
   margin: var(--space-xl) 0 var(--space-s);
   font-size: 1rem;
