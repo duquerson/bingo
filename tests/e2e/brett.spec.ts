@@ -268,6 +268,9 @@ test.describe('erlaubt', () => {
     await window.getByLabel('Aufgabe').fill('');
     await expect(window.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled();
     await window.getByLabel('Aufgabe').fill('Glühwein getrunken');
+    // Auch das Stichwort darf nach dem Start nicht leer werden (unabhängige Prüfung, Befund 1).
+    await window.getByLabel('Stichwort').fill('');
+    await expect(window.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled();
     await window.getByLabel('Stichwort').fill('Glühwein');
     await window.getByRole('button', { name: 'Speichern', exact: true }).click();
     await expect(window).toBeHidden();

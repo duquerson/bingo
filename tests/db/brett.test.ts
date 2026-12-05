@@ -267,6 +267,15 @@ describe('nach dem Start', () => {
     expect((await taskAt(id, 0, 0))?.text).toBe(LIFT.text);
   });
 
+  it('nach dem Start lässt sich das Stichwort nicht leeren (unabhängige Prüfung, Befund 1)', async () => {
+    const id = await tomsGame({ size: 6 });
+    await addTasks(id, [LIFT]);
+    await startGame(id);
+    expect((await tom.from('tasks').update({ keyword: null }).eq('game_id', id)).error).not.toBeNull();
+    expect((await taskAt(id, 0, 0))?.keyword).toBe('Lift');
+    expect((await tom.from('tasks').update({ keyword: 'Erster' }).eq('game_id', id)).error).toBeNull();
+  });
+
   it('nach dem Ende ändert Tom auch den Text nicht mehr', async () => {
     const id = await tomsGame();
     await addTasks(id, [LIFT]);
