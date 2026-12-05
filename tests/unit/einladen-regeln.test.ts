@@ -45,6 +45,13 @@ describe('Link', () => {
     expect(codeFromPath('/einladung/K7M3PX/')).toBe('K7M3PX');
   });
 
+  it('ein kaputter Link (z. B. abgeschnitten) gibt einen ungültigen Code statt eines Absturzes (Prüfung, Befund 1)', () => {
+    for (const path of ['/einladung/%', '/einladung/%E0%A4%A']) {
+      expect(() => codeFromPath(path)).not.toThrow();
+      expect(isCodeFormat(codeFromPath(path) ?? '')).toBe(false);
+    }
+  });
+
   it('andere Adressen sind kein Einladungslink', () => {
     expect(codeFromPath('/')).toBeNull();
     expect(codeFromPath('/einladung/')).toBeNull();

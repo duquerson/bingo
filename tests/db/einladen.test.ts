@@ -322,3 +322,49 @@ describe('Grenzfälle', () => {
     expect(await playersOf(gameId)).toHaveLength(30);
   });
 });
+
+describe('Befunde der unabhängigen Prüfung', () => {
+  it('Befund 5: nach 10 Fehlversuchen kommt ein Mitspieler mit dem Code seines Spiels trotzdem hinein (E7)', async () => {
+    const { client: gerd, id: gerdId } = await account('Gerd');
+    const gameId = await createGameFor(tomId);
+    await addPlayer(gameId, gerdId);
+    for (let attempt = 0; attempt < 10; attempt += 1) await preview(gerd, unknownCode());
+    const code = await codeOf(gameId);
+    expect(await preview(gerd, code)).toEqual({ status: 'member', game_id: gameId });
+    expect(await join(gerd, code)).toEqual({ status: 'member', game_id: gameId });
+  });
+
+  it('Befund 8: niemand liest, schreibt oder löscht Fehlversuche über die Schnittstelle', async () => {
+    const { client: hans, id: hansId } = await account('Hans');
+    await preview(hans, unknownCode());
+    const count = async () =>
+      (await adminClient().from('invite_attempts').select('user_id', { count: 'exact', head: true }).eq('user_id', hansId)).count;
+    expect(await count()).toBe(1);
+    expect((await hans.from('invite_attempts').select('user_id')).data ?? []).toEqual([]);
+    await hans.from('invite_attempts').delete().eq('user_id', hansId);
+    expect(await count()).toBe(1);
+    expect((await hans.from('invite_attempts').insert({ user_id: hansId })).error).not.toBeNull();
+  });
+
+  it('Befund 8: auch der Ersteller löscht den Code seines Spiels nicht', async () => {
+    const gameId = await createGameFor(tomId);
+    const code = await codeOf(gameId);
+    await tom.from('game_invites').delete().eq('game_id', gameId);
+    expect(await codeOf(gameId)).toBe(code);
+  });
+
+  it('Befund 8: die Hilfsfunktionen sind nicht direkt aufrufbar', async () => {
+    const gameId = await createGameFor(tomId);
+    const code = await codeOf(gameId);
+    expect((await anna.rpc('find_invite', { invite_code: code, lock: true })).error).not.toBeNull();
+    expect((await anna.rpc('invite_attempts_exceeded')).error).not.toBeNull();
+    expect((await anna.rpc('new_invite_code')).error).not.toBeNull();
+  });
+
+  it('Befund 9: auch gleichzeitig abgeschickte falsche Codes zählen höchstens 10-mal', async () => {
+    const { client: ida } = await account('Ida');
+    const results = await Promise.all(Array.from({ length: 20 }, () => preview(ida, unknownCode())));
+    expect(results.filter((result) => result.status === 'invalid').length).toBe(10);
+  });
+});
+
