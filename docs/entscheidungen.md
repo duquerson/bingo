@@ -164,3 +164,23 @@ NFA-05 neu in `docs/anforderungen.md` (Wortlaut von Sebastian am 04.12.2026 im I
 6. **Statusleiste durchsichtig** (`black-translucent`): Auf dem Home-Bildschirm reicht das Blauviolett bis unter die Uhrzeit, die dann weiß erscheint.
 7. **Logo als Datei `public/logo.svg`**, bis zum Austausch ein selbst gezeichneter Platzhalter (Berg und Schriftzug „SC PISTE & PROSECCO“), ohne Teile aus den Vereinsunterlagen. App-Symbol als eigene Zeichnung (`public/icon.svg`).
 8. **Anmelde-Mail:** nur Name und Farben (Code auf Gelb, Link Blauviolett), ohne Bilder und eigene Schrift. Absendername bleibt „Bingo“ (`docs/betrieb.md`, D6); das Issue verlangt dort keine Änderung.
+
+## 2026-12-05 Meine Spiele und Spiel anlegen (#32)
+
+BRT-05 bekommt in `docs/anforderungen.md` den Satz „Titel und Enddatum bleiben änderbar, solange das Spiel läuft.“ (von Sebastian am 04.12.2026 freigegeben, Frage 10 im Protokoll von #4). Klärung und Szenarien im Issue #32.
+
+### Von der KI entschieden (technisch)
+
+1. **Zwei Tabellen, `games` und `players`.** Ein Spiel sehen nur seine Mitspieler, ändern und löschen nur der Ersteller; das prüft die Datenbank (Zugriffsregeln, dazu Rechte nur an einzelnen Spalten). Den Ersteller trägt die Datenbank beim Anlegen selbst als Mitspieler ein. Weitere Mitspieler kommen erst mit dem Einladen (#36) dazu; bis dahin kann niemand über die Schnittstelle jemanden eintragen. Anzeigenamen der Mitspieler zeigt #32 noch nicht; wer sie sehen darf, regelt #36.
+2. **Sperren nach dem Start in der Datenbank:** Ein Trigger lehnt nach dem Start jede Änderung an Größe, Freifeld, Schaltern und Voreinstellung ab, nach dem Ende jede Änderung überhaupt, und ein Enddatum, das nicht nach heute (deutsche Zeit) liegt. Start, Ersteller und Anlegezeit kann niemand über die Schnittstelle setzen; Starten kommt mit #6 als eigener Ablauf.
+3. **Spielende nur über das Enddatum:** Beendet ist ein gestartetes Spiel ab 0:00 Uhr deutscher Zeit am Tag nach dem Enddatum. Das Beenden von Hand (#7) ergänzt das dort. Ein nie gestartetes Spiel bleibt in Vorbereitung, auch wenn sein Enddatum vorbei ist.
+4. **Titel genau in der App, grob in der Datenbank,** wie beim Anzeigenamen (2026-12-04, „Anmeldung (#3)“, Nr. 4): Die App zählt 60 Zeichen so, wie man sie sieht; die Datenbank verlangt nur 1 bis 240 Zeichen ohne Leerzeichen am Rand.
+5. **Sofort speichern je Feld:** Jede Änderung speichert nur das geänderte Feld, nacheinander in der Reihenfolge der Eingabe. So überschreiben sich zwei Geräte nicht gegenseitig, und die zuletzt gespeicherte Änderung gilt (G4). Der Titel wird beim Verlassen des Felds gespeichert; „Zurück“ wartet darauf. Scheitert das Speichern, bleibt Eingetipptes (Titel, Enddatum) stehen; Schalter und Auswahl springen auf den gespeicherten Stand zurück, damit nichts gespeichert aussieht, was es nicht ist.
+6. **Kennung des neuen Spiels aus der App:** Wird „Spiel anlegen“ nach einem Funkloch wiederholt, obwohl der erste Versuch angekommen war, scheitert die Wiederholung an der schon vergebenen Kennung; die App lädt dann das vorhandene Spiel. So entsteht kein Spiel doppelt (G4).
+7. **Ohne Netz sofort melden:** Supabase wiederholt Leseabfragen bei Netzfehlern selbst, zusammen rund 7 Sekunden. Meldet das Gerät selbst „kein Netz“, zeigt die App die Meldung sofort; bei wackligem Netz, das das Gerät noch als verbunden meldet, bleiben die Wiederholungen.
+8. **Seiten ohne eigene Adresse:** „Meine Spiele“, „Neues Spiel“ und die Einstellungen wechseln innerhalb der App; nach dem Neuladen steht man wieder auf „Meine Spiele“. Eigene Adressen braucht es erst für den Einladungslink (#36).
+9. **Voreinstellung 5×5** für ein neues Spiel, die übliche Bingo-Größe; das Issue legt keine fest.
+10. **Kleine Brettvorschau** in den Einstellungen mit „Frei“ in der Mitte und dem Satz „Nötig sind 24 Aufgaben.“ (Szenario A3); das eigentliche Brett mit Aufgaben kommt mit #33. Wortlaut zur Freigabe in der Vorschau, ebenso „Zurück“, „Spiel anlegen“, „Enddatum entfernen“, „Einstellungen“ und „Nochmal versuchen“.
+11. **Rückfrage beim Löschen als Hinweisfenster des Geräts** (`confirm`), wie auf dem iPhone üblich, statt eines eigenen Fensters.
+12. **Wer sein Konto löscht, löscht seine Spiele mit,** auch für die Mitspieler; so bleibt kein Spiel ohne Ersteller zurück. Steht in `docs/betrieb.md`, „Konto auf Wunsch löschen“; ob das so bleiben soll, klären #27 und #45.
+13. **Datenschutzerklärung der Vereinsseite nicht betroffen:** Ihr Abschnitt „Bingo“ (Stand 04.12.2026) nennt schon die Spielstände, sichtbar für alle Mitspieler eines Spiels, bei Supabase in Frankfurt, gespeichert bis zur Bitte um Löschung. Titel und Einstellungen eines Spiels gehören dazu; neue Dienste, Orte, Fristen oder Empfänger kommen nicht hinzu.

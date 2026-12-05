@@ -268,7 +268,8 @@ label {
 }
 
 /* Felder immer weiß (S2). Mindestens 16 px Schrift, sonst vergrößert Safari die Seite beim Tippen ins Feld. */
-input {
+input,
+select {
   width: 100%;
   padding: var(--space-m) var(--control-padding);
   border: 2px solid var(--violet-strong);
@@ -277,6 +278,9 @@ input {
   font-size: 1.25rem;
   color: var(--navy);
   background: var(--white);
+  /* Langer Text (z. B. ein Titel mit 60 Zeichen) bleibt im Feld und endet mit „…“, solange man nicht darin tippt. */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 button {
@@ -299,8 +303,136 @@ button.secondary {
   background: transparent;
 }
 
-button:disabled {
+button:disabled,
+input:disabled,
+select:disabled {
   opacity: 0.5;
+}
+
+/* Auswahl wie ein Feld, mit eigenem Pfeil in der Akzentfarbe statt dem grauen von Safari. */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--violet-strong) 50%),
+    linear-gradient(135deg, var(--violet-strong) 50%, transparent 50%);
+  background-position:
+    right calc(var(--control-padding) + 0.4rem) center,
+    right var(--control-padding) center;
+  background-size: 0.4rem 0.4rem;
+  background-repeat: no-repeat;
+}
+
+/* Leeres Datumsfeld auf dem iPhone so hoch wie die übrigen Felder. */
+input[type='date'] {
+  min-height: 3.2rem;
+}
+
+/* Schalter: Kästchen links, Text daneben; der ganze Text lässt sich antippen. */
+.switch {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-m);
+  font-weight: 400;
+}
+
+.switch input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.1rem 0 0;
+  padding: 0;
+  accent-color: var(--violet-strong);
+}
+
+/* Zurück: klein und oben links, wie auf dem iPhone üblich. */
+button.back {
+  width: auto;
+  margin: 0 0 var(--space-m);
+  padding: var(--space-xs) 0;
+  font-weight: 600;
+  color: var(--color-link);
+  background: transparent;
+}
+
+button.new-game {
+  margin-bottom: var(--space-l);
+}
+
+button.danger {
+  margin-top: var(--space-s);
+  color: var(--white);
+  background: var(--error-on-light);
+}
+
+/* --- Meine Spiele (#32) --- */
+
+.game-list {
+  margin: 0 0 var(--space-l);
+  padding: 0;
+  list-style: none;
+}
+
+/* Jedes Spiel als Karte zum Antippen. */
+.game-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-m);
+  padding: var(--space-l) var(--gutter);
+  border-radius: var(--radius-card);
+  text-align: left;
+  color: var(--color-text);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+}
+
+.game-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.game-summary {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Vorschau des Bretts: nur Kästchen, das Freifeld in Sonnengelb mit nachtblauer Schrift. */
+.board-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-l);
+}
+
+.board-grid {
+  display: grid;
+  flex: none;
+  gap: 2px;
+  width: 6rem;
+  aspect-ratio: 1;
+}
+
+.board-grid span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  /* Aus der Schriftfarbe gemischt, damit die Kästchen hell wie dunkel sichtbar sind. */
+  background: color-mix(in srgb, var(--color-text) 18%, transparent);
+}
+
+.board-grid span.free {
+  color: var(--navy);
+  background: var(--sun);
+}
+
+.card .board-preview p {
+  margin: 0;
+  font-size: 1rem;
 }
 
 .message {
