@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { MESSAGES } from '../lib/auth';
 import { INVITE_MESSAGES, inviteLink, shareText } from '../lib/inviteRules';
+import { PLAYER_MESSAGES, renewInvite } from '../lib/players';
 import { Eyebrow } from './Layout';
+
+type InviteCardProps = { gameId: string; code: string; title: string; onRenewed: (code: string) => void };
 
 /**
  * „Mitspieler einladen“ im eigenen Spiel (Issue #36, E1): Code für die App, „Einladen“ öffnet das Teilen-Menü des
  * iPhones, „Link kopieren“ legt den Link in die Zwischenablage. Den Code lädt die Spielseite zusammen mit dem Spiel;
  * die Datenbank liefert ihn nur dem Ersteller. Ohne Teilen-Menü (z. B. Firefox am Rechner) bleibt „Link kopieren“.
- * Jede Aktion zeigt nur ihr eigenes Ergebnis (Prüfung, Befund 7).
+ * Jede Aktion zeigt nur ihr eigenes Ergebnis (Prüfung, Befund 7). „Link erneuern“ (Issue #37, M6) macht nach einer
+ * Rückfrage alten Link und alten Code ungültig; der neue Code steht danach sofort da.
  */
-export function InviteCard({ code, title }: { code: string; title: string }) {
+export function InviteCard({ gameId, code, title, onRenewed }: InviteCardProps) {
   const [message, setMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const link = inviteLink(window.location.origin, code);
@@ -60,7 +64,34 @@ export function InviteCard({ code, title }: { code: string; title: string }) {
             {message}
           </p>
         )}
+        <RenewInvite gameId={gameId} onRenewed={onRenewed} />
       </section>
+    </>
+  );
+}
+
+/** „Link erneuern“ mit Rückfrage und eigener Meldung, etwa ohne Netz (G5); bei Erfolg kommt der neue Code nach oben. */
+function RenewInvite({ gameId, onRenewed }: { gameId: string; onRenewed: (code: string) => void }) {
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function renew() {
+    if (!window.confirm(PLAYER_MESSAGES.confirmRenew)) return;
+    setMessage(null);
+    const renewed = await renewInvite(gameId);
+    if (renewed.code) onRenewed(renewed.code);
+    else setMessage(renewed.error ?? MESSAGES.failed);
+  }
+
+  return (
+    <>
+      <button type="button" className="secondary" onClick={() => void renew()}>
+        Link erneuern
+      </button>
+      {message && (
+        <p className="message" role="alert">
+          {message}
+        </p>
+      )}
     </>
   );
 }

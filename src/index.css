@@ -430,6 +430,44 @@ button.danger {
   background: var(--error-on-light);
 }
 
+/* --- Mitspieler (#37) --- */
+
+.player-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Name links, Knopf rechts; lange Namen brechen um, statt die Seite zu verbreitern. */
+.player-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  min-height: 2.75rem;
+  padding: var(--space-s) 0;
+}
+
+.player-list li + li {
+  border-top: 1px solid var(--color-line);
+}
+
+.player-name {
+  overflow-wrap: anywhere;
+}
+
+.player-list button {
+  width: auto;
+  flex: none;
+  padding: var(--space-s) var(--space-l);
+  font-size: 1rem;
+}
+
+.card .player-list-heading {
+  margin: var(--space-xl) 0 var(--space-s);
+  font-size: 1rem;
+}
+
 /* --- Meine Spiele (#32) --- */
 
 .game-list {
