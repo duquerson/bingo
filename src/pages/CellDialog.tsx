@@ -136,7 +136,9 @@ function useTaskForm(props: Props) {
 /** Eingaben eines Felds: Aufgabe, bei 6×6 und 7×7 das Stichwort, die Häkchen für den Nachweis und die Knöpfe. */
 function TaskForm(props: Props) {
   const form = useTaskForm(props);
-  const blocked = form.busy || form.text.trim() === '';
+  // Nach dem Start darf auch das Stichwort nicht leer werden (unabhängige Prüfung, Befund 1).
+  const keywordMissing = props.mode === 'correct' && needsKeyword(props.size) && form.keyword.keyword.trim() === '';
+  const blocked = form.busy || form.text.trim() === '' || keywordMissing;
   const messageAt = (field: NonNullable<Message>['field']) => (form.message?.field === field ? form.message.text : null);
   const formMessage = messageAt('form');
   return (
