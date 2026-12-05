@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { RESEND_WAIT_MS, sendCode, verifyCode, type PendingSignIn } from '../lib/auth';
+import { BrandScreen, Eyebrow } from './Layout';
 
 type Props = {
   pending: PendingSignIn;
@@ -43,8 +44,8 @@ export function CodePage({ pending, notice, onResent, onOtherEmail }: Props) {
   }
 
   return (
-    <main className="page">
-      <h1>Bingo</h1>
+    <BrandScreen>
+      <Eyebrow step={2}>Code eingeben</Eyebrow>
       <form onSubmit={submit} noValidate>
         <p>Wir haben dir einen Code an {pending.email} geschickt.</p>
         <input
@@ -66,6 +67,6 @@ export function CodePage({ pending, notice, onResent, onOtherEmail }: Props) {
       <button type="button" className="secondary" onClick={onOtherEmail}>
         Andere Mail-Adresse
       </button>
-    </main>
+    </BrandScreen>
   );
 }

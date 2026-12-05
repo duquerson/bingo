@@ -55,9 +55,9 @@ test.describe('erlaubt', () => {
     await expectNoSideScroll(page);
 
     const mail = await latestMail(email);
-    expect(mail.subject).toBe(`Dein Bingo-Code: ${mail.code}`);
+    expect(mail.subject).toBe(`Dein Pisten-Bingo-Code: ${mail.code}`);
     // Die Textfassung der Mail markiert den fett gedruckten Code mit Sternchen.
-    expect(mail.text.replaceAll('*', '')).toContain(`Dein Code für Bingo lautet ${mail.code}. Er gilt eine Stunde.`);
+    expect(mail.text.replaceAll('*', '')).toContain(`Dein Code für Pisten-Bingo lautet ${mail.code}. Er gilt eine Stunde.`);
     expect(mail.text).toContain('Wenn du das nicht warst, ignoriere diese Mail.');
     expect(mail.link.startsWith(`${baseURL}/?token_hash=`)).toBe(true);
 

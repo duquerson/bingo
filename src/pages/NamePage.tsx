@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { saveDisplayName } from '../lib/auth';
 import { checkDisplayName } from '../lib/displayName';
+import { BrandScreen, Eyebrow } from './Layout';
 
 type Props = {
   userId: string;
@@ -12,7 +13,10 @@ type Props = {
 
 const TOO_SHORT_OR_LONG = 'Der Name muss 2 bis 20 Zeichen lang sein.';
 
-/** Anzeigenamen wählen beim ersten Anmelden oder später ändern (Issue #3, Bildschirm 3, F4, S5, S15). */
+/**
+ * Anzeigenamen wählen beim ersten Anmelden oder später ändern (Issue #3, Bildschirm 3, F4, S5, S15). Beim ersten Mal
+ * ist es der dritte Schritt der Anmeldung, deshalb wie sie blauviolett (Issue #38).
+ */
 export function NamePage({ userId, initialName, onSaved, onCancel }: Props) {
   const [name, setName] = useState(initialName);
   const [message, setMessage] = useState<string | null>(null);
@@ -33,7 +37,8 @@ export function NamePage({ userId, initialName, onSaved, onCancel }: Props) {
   }
 
   return (
-    <main className="page">
+    <BrandScreen titleIsHeading={false}>
+      {onCancel ? <Eyebrow>Name ändern</Eyebrow> : <Eyebrow step={3}>Dein Name</Eyebrow>}
       <form onSubmit={submit} noValidate>
         <h1 id="name-question">Wie sollen dich die anderen nennen?</h1>
         <input
@@ -58,6 +63,6 @@ export function NamePage({ userId, initialName, onSaved, onCancel }: Props) {
           Abbrechen
         </button>
       )}
-    </main>
+    </BrandScreen>
   );
 }

@@ -97,12 +97,12 @@ Danach den Ablauf „Vorschau“ eines offenen Pull Requests neu starten („Act
 7. Probe je Projekt: „Authentication“ → „Users“ → „Add user“ → „Send invitation“ → die eigene Mail-Adresse. Die Mail „You have been invited“ kommt von „Bingo“ im Posteingang an (in iCloud prüfen: nicht im Ordner „Werbung“ bzw. „Junk“). Den Link darin nicht öffnen; Einladungen nutzt die App nicht. Bei Resend unter „Emails“ steht die Mail als „Delivered“. Danach den Probe-Nutzer im Projekt `bingo` wieder löschen (Zeile → „…“ → „Delete user“), damit die echte Datenbank leer bleibt.
 8. **Anmelde-Mail und Rückweg in die App** (mit #3), je Supabase-Projekt. Von Hand, weil GitHub keinen Supabase-Zugangsschlüssel hat (`docs/entscheidungen.md`, „Mailversand (#22)“, KI Nr. 5). Dieselben Werte gelten für die lokale Datenbank (`supabase/config.jsonc`); ein Test meldet, wenn beide auseinanderlaufen.
    1. „Authentication“ → „Emails“ → Reiter „Templates“ → „Confirm sign up“:
-      - „Subject“: `Dein Bingo-Code: {{ .Token }}`
+      - „Subject“: `Dein Pisten-Bingo-Code: {{ .Token }}` (seit #38; vorher „Bingo“. Ändert sich Betreff oder Datei, diesen Schritt 1 in beiden Projekten wiederholen.)
       - „Body“: oben auf die Ansicht **„Source“** umschalten (dort steht Text mit Zeichen wie `<p>`), alles darin löschen und den ganzen Inhalt der Datei `supabase/templates/anmelde-code.html` einfügen. Auf GitHub: Datei öffnen → oben rechts „Copy raw file“. Die Zeichen wie `<p>` müssen mit hinein, sonst steht die Mail in einer Zeile.
       - „Save changes“. Dann dasselbe bei „Magic link“. Neue Konten bekommen die erste Vorlage, bestehende die zweite; beide sind gleich.
    2. „Authentication“ → „Sign In / Providers“ → Zeile „Email“ anklicken; rechts im geöffneten Bereich „Email OTP Expiration“ auf `3600` (Sekunden, eine Stunde) und „Email OTP Length“ auf `6`. „Save“.
    3. „Authentication“ → „URL Configuration“: Im Projekt `bingo` ist „Site URL“ `https://bingo.scpisteundprosecco.de`, keine weiteren „Redirect URLs“. Im Projekt `bingo-test` ist „Site URL“ `http://localhost:5173` und unter „Redirect URLs“ steht `https://pr-*-bingo.scpisteundprosecco.workers.dev/**`. Der Link in der Mail führt so zur Vorschau zurück, von der aus der Code angefordert wurde; eine Adresse, die hier nicht steht, ersetzt Supabase durch die „Site URL“.
-   4. Probe im Projekt `bingo-test` über die Vorschau eines Pull Requests: Code anfordern; die Mail „Dein Bingo-Code: …“ kommt an, Code und Link führen in die App.
+   4. Probe im Projekt `bingo-test` über die Vorschau eines Pull Requests: Code anfordern; die Mail „Dein Pisten-Bingo-Code: …“ kommt an, Code und Link führen in die App.
 
 ## Mailversand: Grenzen und Einstellungen
 
@@ -117,7 +117,7 @@ Supabase verschickt die Anmelde-Mails (#3) nicht selbst, sondern über Resend, w
 
 ## Die App auf dem iPhone
 
-In Safari die Adresse öffnen (echt oder Vorschau) → Teilen-Knopf → „Zum Home-Bildschirm“ → „Hinzufügen“. Auf dem Home-Bildschirm steht dann „Bingo“ mit Symbol; die App öffnet ohne Adressleiste. Eine Vorschau auf dem Home-Bildschirm bleibt beim Stand ihres Pull Requests und kann danach wieder gelöscht werden.
+In Safari die Adresse öffnen (echt oder Vorschau) → Teilen-Knopf → „Zum Home-Bildschirm“ → „Hinzufügen“. Auf dem Home-Bildschirm steht dann „Pisten-Bingo“ mit dem weißen Berg auf Blauviolett; die App öffnet ohne Adressleiste. Eine Vorschau auf dem Home-Bildschirm bleibt beim Stand ihres Pull Requests und kann danach wieder gelöscht werden.
 
 ## Eingeschlafenes Supabase-Projekt wecken
 

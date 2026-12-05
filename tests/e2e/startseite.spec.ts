@@ -3,10 +3,10 @@ import { expect, test } from '@playwright/test';
 
 test('Startseite zeigt Überschrift und Anmeldung', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Bingo' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Pisten-Bingo' })).toBeVisible();
   await expect(page.getByLabel('Deine Mail-Adresse')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Code schicken' })).toBeVisible();
-  await expect(page).toHaveTitle('Bingo');
+  await expect(page).toHaveTitle('Pisten-Bingo');
 });
 
 test('Startseite passt ohne seitliches Scrollen auf das iPhone', async ({ page }) => {
@@ -24,7 +24,7 @@ test('Service Worker ist aktiv', async ({ page }) => {
 test('App-Beschreibung und Symbole werden ausgeliefert', async ({ request }) => {
   const manifest = await request.get('/manifest.webmanifest');
   expect(manifest.ok()).toBe(true);
-  expect((await manifest.json()).name).toBe('Bingo');
+  expect((await manifest.json()).name).toBe('Pisten-Bingo');
   for (const file of ['/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon.svg']) {
     const response = await request.get(file);
     expect(response.ok(), file).toBe(true);

@@ -73,6 +73,7 @@ Einzelheiten (Wortlaut, Grenzfälle) klärt `grill-me` je Issue; sie stehen dann
 | NFA-02 | Der Betrieb ist kostenlos, bis auf die eigene Internet-Adresse (ca. 5–7 € im Jahr). Im Urlaubsmonat darf bei Bedarf eine bezahlte Stufe gebucht werden (rund 25 $). | Muss |
 | NFA-03 | Daten und Beweise liegen auf Servern in der EU. | Muss |
 | NFA-04 | Texte in der App auf Deutsch. | Muss |
+| NFA-05 | Die App trägt das Erscheinungsbild des SC Piste & Prosecco und heißt „Pisten-Bingo“. Einzelheiten: `docs/gestaltung.md`. | Muss |
 
 ## Später (vorgemerkt)
 

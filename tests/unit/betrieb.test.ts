@@ -59,7 +59,7 @@ describe('Vorschau je Pull Request', () => {
   it('meldet einen Fehler, wenn die Vorschau-Adresse nach dem Hochladen nicht die App zeigt', () => {
     const address = 'https://pr-${{ github.event.pull_request.number }}-bingo.scpisteundprosecco.workers.dev/';
     expect(positionOf(preview(), 'versions upload')).toBeLessThan(positionOf(preview(), address));
-    expect(withoutComments(preview())).toContain('<title>Bingo</title>');
+    expect(withoutComments(preview())).toContain('<title>Pisten-Bingo</title>');
   });
 
   it('läuft nicht für Pull Requests aus fremden Kopien des Repos', () => {
