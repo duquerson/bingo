@@ -2,6 +2,7 @@
 // `supabase status`, damit kein Schlüssel im Repo steht und die Tests nie eine echte Datenbank treffen.
 import { execFileSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import pg from 'pg';
 
 type LocalStatus = {
   API_URL: string;
@@ -91,4 +92,58 @@ export async function latestMail(email: string, atLeast = 1) {
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   throw new Error(`Keine Mail an ${email} angekommen`);
+}
+
+// --- Spiele (Issue #32). Starten (#6), Beenden (#7) und Beitreten (#36) gibt es noch nicht; bis dahin setzen die
+// Tests diese Zustände direkt in der Datenbank, wie das Issue es vorsieht.
+
+/** Datum nach deutscher Zeit als `JJJJ-MM-TT`, `days` Tage von heute aus. */
+export function berlinDate(days = 0): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
+  const date = new Date(`${today}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Startet ein Spiel, wie es #6 später tut. */
+export async function startGame(gameId: string): Promise<void> {
+  const { error } = await adminClient().from('games').update({ started_at: new Date().toISOString() }).eq('id', gameId);
+  if (error) throw error;
+}
+
+/**
+ * Beendet ein Spiel über ein Enddatum von gestern. Ein Enddatum in der Vergangenheit lehnt die Datenbank zu Recht ab;
+ * deshalb hier direkt über Postgres mit abgeschalteten Prüfungen (nur lokal).
+ */
+export async function endGame(gameId: string): Promise<void> {
+  const client = new pg.Client({ connectionString: localSupabase().DB_URL });
+  await client.connect();
+  try {
+    await client.query('begin');
+    await client.query('set local session_replication_role = replica');
+    await client.query('update public.games set started_at = coalesce(started_at, now()), ends_on = $2 where id = $1', [
+      gameId,
+      berlinDate(-1),
+    ]);
+    await client.query('commit');
+  } finally {
+    await client.end();
+  }
+}
+
+/** Nimmt jemanden als Mitspieler auf, wie es #36 später über den Einladungslink tut. */
+export async function addPlayer(gameId: string, userId: string): Promise<void> {
+  const { error } = await adminClient().from('players').insert({ game_id: gameId, user_id: userId });
+  if (error) throw error;
+}
+
+/** Legt als Verwaltung ein Spiel für `creatorId` an, als hätte er es in der App angelegt. */
+export async function createGameFor(creatorId: string, fields: Record<string, unknown> = {}): Promise<string> {
+  const { data, error } = await adminClient()
+    .from('games')
+    .insert({ creator_id: creatorId, title: 'Skiurlaub 2027', size: 5, ...fields })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return (data as { id: string }).id;
 }

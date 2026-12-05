@@ -1,7 +1,14 @@
 // Erscheinungsbild im Vereinsstil und Name „Pisten-Bingo“ (Issue #38, NFA-05, Szenarien S1–S6, V1–V3, G1–G3),
 // in iPhone-Größe mit WebKit gegen die lokale Supabase. Alle Personen und Adressen sind erfunden.
 import { devices, expect, test, type Page } from '@playwright/test';
-import { createAccount, latestMail, localSupabase, uniqueEmail } from '../support/local-supabase';
+import {
+  createAccount,
+  createGameFor,
+  latestMail,
+  localSupabase,
+  startGame,
+  uniqueEmail,
+} from '../support/local-supabase';
 
 // Farben aus dem Issue, wie der Browser sie meldet. Absichtlich ausgeschrieben: geprüft wird gegen das Issue.
 const VIOLET = 'rgb(97, 107, 249)';
@@ -83,10 +90,37 @@ async function reachCodePage(page: Page, email = uniqueEmail('anna')) {
 
 async function signIn(page: Page, displayName?: string) {
   const email = uniqueEmail('anna');
-  await createAccount(email, displayName);
+  const id = await createAccount(email, displayName);
   await reachCodePage(page, email);
   await page.getByLabel('Code', { exact: true }).fill((await latestMail(email)).code);
   await page.getByRole('button', { name: 'Anmelden' }).click();
+  return id;
+}
+
+/**
+ * Seiten aus #32 nacheinander: „Meine Spiele“ mit Spielen, „Neues Spiel“ mit Meldung, Einstellungen vor und nach dem
+ * Start. `check` prüft jede davon.
+ */
+async function visitGamePages(page: Page, userId: string, check: (where: string) => Promise<void>) {
+  // Fast 60 Zeichen, damit ein langer Titel geprüft ist.
+  const title = 'Skiurlaub am Arlberg mit einem recht langen Titel zum Prüfen';
+  await createGameFor(userId, { title, free_cell: true, ends_on: '2099-03-12' });
+  await startGame(await createGameFor(userId, { title: 'Läuft schon' }));
+  await page.reload();
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await check('Meine Spiele');
+  await page.getByRole('button', { name: 'Neues Spiel' }).click();
+  await page.getByRole('button', { name: 'Spiel anlegen' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await check('Neues Spiel mit Meldung');
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('listitem').filter({ hasText: title }).getByRole('button').click();
+  await expect(page.getByRole('button', { name: 'Spiel löschen' })).toBeVisible();
+  await check('Einstellungen vor dem Start');
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Läuft schon' }).getByRole('button').click();
+  await expect(page.getByLabel('Titel')).toBeVisible();
+  await check('Einstellungen nach dem Start');
 }
 
 /** Blauviolette Seite mit Bergkette als unterem Abschluss, die keinen Knopf und kein Feld verdeckt (S1, S2, G3). */
@@ -138,7 +172,7 @@ test.describe('erlaubt', () => {
     expect(await backgroundOf(page, 'header')).toBe(VIOLET);
     await expect(page.getByRole('banner')).toContainText('Pisten-Bingo');
     expect(LIGHT_BACKGROUNDS).toContain(await backgroundOf(page, 'main'));
-    expect(await backgroundOf(page, 'main :text("Hier erscheinen bald deine Spiele.")')).toBe(WHITE);
+    expect(await backgroundOf(page, 'main :text("Noch keine Spiele. Leg eins an oder lass dich einladen.")')).toBe(WHITE);
     expect(await page.getByRole('heading', { name: 'Hallo Anna' }).evaluate((h) => getComputedStyle(h).color)).toBe(NAVY);
   });
 });
@@ -156,8 +190,8 @@ test.describe('S3 dunkle Darstellung folgt dem iPhone', () => {
     await expect(page.getByRole('heading', { name: 'Hallo Anna', exact: true })).toBeVisible();
     expect(await backgroundOf(page, 'header')).toBe(VIOLET);
     expect(await backgroundOf(page, 'main')).toBe(NAVY);
-    expect(await backgroundOf(page, 'main :text("Hier erscheinen bald deine Spiele.")')).toBe(CARD_DARK);
-    expect(await page.getByText('Hier erscheinen bald deine Spiele.').evaluate((p) => getComputedStyle(p).color)).toBe(WHITE);
+    expect(await backgroundOf(page, 'main :text("Noch keine Spiele. Leg eins an oder lass dich einladen.")')).toBe(CARD_DARK);
+    expect(await page.getByText('Noch keine Spiele. Leg eins an oder lass dich einladen.').evaluate((p) => getComputedStyle(p).color)).toBe(WHITE);
   });
 });
 
@@ -211,6 +245,12 @@ test.describe('verboten', () => {
         await page.getByRole('button', { name: 'Name ändern' }).click();
         await expect(page.getByRole('button', { name: 'Abbrechen' })).toBeVisible();
         expect(await contrastProblems(page)).toEqual([]);
+      });
+
+      test('Meine Spiele, Neues Spiel, Einstellungen eines Spiels (#32)', async ({ page }) => {
+        const id = await signIn(page, 'Anna');
+        await expect(page.getByRole('heading', { name: 'Hallo Anna', exact: true })).toBeVisible();
+        await visitGamePages(page, id, async (where) => expect(await contrastProblems(page), where).toEqual([]));
       });
     });
   }
@@ -285,7 +325,7 @@ test.describe('G2 langer Name und große Schrift brechen nicht aus Karten und Kn
     test(`${viewport.width} Punkte breit, alle Seiten`, async ({ page }) => {
       await page.setViewportSize(viewport);
       const email = uniqueEmail('anna');
-      await createAccount(email);
+      const userId = await createAccount(email);
       await page.goto('/');
       await expectNothingEscapes(page, 'Startseite');
       await reachCodePage(page, email);
@@ -300,6 +340,7 @@ test.describe('G2 langer Name und große Schrift brechen nicht aus Karten und Kn
       await page.getByRole('button', { name: 'Weiter' }).click();
       await expect(page.getByRole('heading', { name: /^Hallo W+$/ })).toBeVisible();
       await expectNothingEscapes(page, 'Startseite nach der Anmeldung');
+      await visitGamePages(page, userId, (where) => expectNothingEscapes(page, where));
     });
   }
 });
