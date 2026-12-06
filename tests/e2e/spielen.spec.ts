@@ -215,6 +215,20 @@ test.describe('abhaken', () => {
     await expect(page.getByText('0 von 25 erledigt')).toBeVisible();
   });
 
+  test('G7 ohne Netz bei „Doch nicht erledigt“: Meldung, der Haken bleibt', async ({ page, context }) => {
+    const { gameId, annaId } = await annaInRunningGame(page);
+    await checkFor(gameId, annaId, GLÜHWEIN);
+    await openGame(page);
+    await cellWith(page, GLÜHWEIN).click();
+    await card(page).getByRole('button', { name: 'Doch nicht erledigt' }).click();
+    await context.setOffline(true);
+    await card(page).getByRole('button', { name: 'Zurücknehmen' }).click();
+    await expect(card(page).getByRole('alert')).toHaveText(OFFLINE);
+    await context.setOffline(false);
+    await openGame(page);
+    await expect(page.getByText('1 von 25 erledigt')).toBeVisible();
+  });
+
   test('V17 ein Feld mit Foto zeigt Aufgabe und Nachweis, ohne Knopf zum Abhaken', async ({ page }) => {
     await annaInRunningGame(page, {}, board(5, (task, index) => (index === 6 ? { ...task, proof_types: ['photo'] } : task)));
     await cellWith(page, GLÜHWEIN).click();
@@ -278,6 +292,35 @@ test.describe('Bretter der anderen und Korrekturen', () => {
     await expect(page.getByText('2 von 25 erledigt')).toBeVisible();
     await page.getByRole('button', { name: 'Zurück' }).click();
     await expect(page.getByText('0 von 25 erledigt')).toBeVisible();
+  });
+
+  test('Anna hat das Spiel vor dem Start offen; Tom startet: beim Zurückkehren in die App sieht sie ihr Brett', async ({
+    page,
+  }) => {
+    const tomId = await createAccount(uniqueEmail('tom'), 'Tom');
+    const gameId = await createGameFor(tomId);
+    await addTasks(gameId, board());
+    await addPlayer(gameId, await signIn(page, 'Anna'));
+    await page.reload();
+    await page.getByRole('listitem').filter({ hasText: 'Skiurlaub 2027' }).getByRole('button').click();
+    await expect(page.getByText('Tom bereitet das Brett noch vor.')).toBeVisible();
+    await startGame(gameId);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByText('0 von 25 erledigt')).toBeVisible();
+  });
+
+  test('ohne Netz beim Zurückkehren in die App: Meldung mit „Nochmal versuchen“, das Brett bleibt stehen', async ({
+    page,
+    context,
+  }) => {
+    await annaInRunningGame(page);
+    await context.setOffline(true);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByRole('alert')).toHaveText(OFFLINE);
+    await expect(page.getByText('0 von 25 erledigt')).toBeVisible();
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Nochmal versuchen' }).click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
   test('S8 Tom korrigiert eine Aufgabe über die Karte; sein Haken bleibt', async ({ page }) => {

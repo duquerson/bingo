@@ -29,6 +29,7 @@ let tom: SupabaseClient;
 let anna: SupabaseClient;
 let ben: SupabaseClient;
 let carla: SupabaseClient;
+let carlaId: string;
 
 async function account(name: string): Promise<{ client: SupabaseClient; id: string }> {
   const email = uniqueEmail(name.toLowerCase());
@@ -102,6 +103,49 @@ async function setEndDate(gameId: string, endsOn: string): Promise<void> {
   }
 }
 
+/**
+ * Eine eigene Verbindung zur Datenbank als `userId`, wie über die Schnittstelle, mit offener Transaktion. So lässt sich
+ * ein Schritt anhalten, bevor er abgeschlossen ist, um zwei Geräte genau gleichzeitig zu prüfen (unabhängige Prüfung).
+ */
+async function sessionAs(userId: string): Promise<pg.Client> {
+  const client = new pg.Client({ connectionString: localSupabase().DB_URL });
+  await client.connect();
+  await client.query('begin');
+  await client.query('set local role authenticated');
+  await client.query("select set_config('request.jwt.claims', $1, true)", [
+    JSON.stringify({ sub: userId, role: 'authenticated' }),
+  ]);
+  return client;
+}
+
+/** Wartet, bis die Verbindung auf eine Sperre der anderen wartet; erst dann ist der Zusammenstoß sicher hergestellt. */
+async function untilWaiting(client: pg.Client): Promise<void> {
+  const pid = (client as unknown as { processID: number }).processID;
+  for (let tries = 0; tries < 100; tries += 1) {
+    const rows = await query<{ waiting: boolean }>(
+      "select wait_event_type = 'Lock' as waiting from pg_stat_activity where pid = $1",
+      [pid],
+    );
+    if (rows[0]?.waiting) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error('Die zweite Verbindung wartet nicht auf die erste.');
+}
+
+/** Führt `sql` aus und liefert den Fehler statt ihn zu werfen; danach ist die Transaktion beendet. */
+async function finish(client: pg.Client, sql: string, values: unknown[] = []): Promise<string | null> {
+  try {
+    await client.query(sql, values);
+    await client.query('commit');
+    return null;
+  } catch (error) {
+    await client.query('rollback');
+    return (error as Error).message;
+  } finally {
+    await client.end();
+  }
+}
+
 const start = (client: SupabaseClient, gameId: string) => client.rpc('start_game', { game: gameId });
 const check = (client: SupabaseClient, task: string) => client.rpc('check_cell', { task });
 const uncheck = (client: SupabaseClient, task: string) => client.rpc('uncheck_cell', { task });
@@ -110,7 +154,7 @@ beforeAll(async () => {
   ({ client: tom, id: tomId } = await account('Tom'));
   ({ client: anna, id: annaId } = await account('Anna'));
   ({ client: ben, id: benId } = await account('Ben'));
-  ({ client: carla } = await account('Carla'));
+  ({ client: carla, id: carlaId } = await account('Carla'));
 }, 60_000);
 
 describe('starten (erlaubt)', () => {
@@ -228,6 +272,16 @@ describe('Aufgaben unter „Nicht mehr auf dem Brett“ (G11)', () => {
     }
   });
 
+  it('vor dem Start sieht Anna bei „Aufgaben vorher sichtbar“ die Aufgaben auf dem Brett, aber nicht die übrigen', async () => {
+    const gameId = await readyGame({ tasks_visible_before_start: true }, [
+      ...fullBoard(5),
+      { row_index: null, column_index: null, text: 'Übrig' },
+    ]);
+    const { data } = await anna.from('tasks').select('text').eq('game_id', gameId);
+    expect(data).toHaveLength(25);
+    expect((data as { text: string }[]).map((row) => row.text)).not.toContain('Übrig');
+  });
+
   it('Gegenprobe: vor dem Start sieht Tom sie weiter', async () => {
     const gameId = await readyGame({}, [{ row_index: null, column_index: null, text: 'Übrig' }]);
     const { data } = await tom.from('tasks').select('text').eq('game_id', gameId);
@@ -327,6 +381,112 @@ describe('Grenzfälle', () => {
   });
 });
 
+describe('gleichzeitig auf zwei Geräten (unabhängige Prüfung)', () => {
+  /** Startet als Tom, ohne abzuschließen; die Bretter sind dann verteilt, aber noch für niemanden sichtbar. */
+  async function startHalfway(gameId: string): Promise<pg.Client> {
+    const starting = await sessionAs(tomId);
+    await starting.query('select public.start_game($1)', [gameId]);
+    return starting;
+  }
+
+  it('Tom leert auf dem iPad ein Feld, während der Start vom Handy läuft: kein Loch in den Brettern', async () => {
+    const gameId = await readyGame();
+    const task = await taskId(gameId, 'Aufgabe 7');
+    const starting = await startHalfway(gameId);
+    const clearing = await sessionAs(tomId);
+    const cleared = finish(clearing, 'delete from public.tasks where id = $1', [task]);
+    await untilWaiting(clearing);
+    expect(await finish(starting, 'select 1')).toBeNull();
+    expect(await cleared).toBe('game_started');
+    for (const id of [tomId, annaId, benId]) expect(await boardOf(gameId, id)).toHaveLength(25);
+    expect(await taskId(gameId, 'Aufgabe 7')).toBe(task);
+  });
+
+  it('Tom tauscht auf dem iPad zwei Felder, während der Start vom Handy läuft: der Tausch wird abgelehnt', async () => {
+    const gameId = await readyGame({ shuffle_per_player: false });
+    const starting = await startHalfway(gameId);
+    const swapping = await sessionAs(tomId);
+    const swapped = finish(swapping, 'select public.swap_cells($1, 0, 0, 0, 1)', [gameId]);
+    await untilWaiting(swapping);
+    expect(await finish(starting, 'select 1')).toBeNull();
+    expect(await swapped).not.toBeNull();
+    const { data } = await adminClient().from('tasks').select('text, row_index, column_index').eq('game_id', gameId);
+    const placed = new Map(((data ?? []) as { text: string; row_index: number; column_index: number }[]).map(
+      (row) => [row.text, `${row.row_index}/${row.column_index}`],
+    ));
+    expect([placed.get('Aufgabe 1'), placed.get('Aufgabe 2')]).toEqual(['0/0', '0/1']);
+    await addPlayer(gameId, carlaId);
+    expect(await textsInOrder(gameId, await boardOf(gameId, carlaId))).toEqual(
+      await textsInOrder(gameId, await boardOf(gameId, annaId)),
+    );
+  });
+
+  it('Tom startet, während der Tausch vom iPad noch läuft: alle Bretter haben die getauschte Anordnung', async () => {
+    const gameId = await readyGame({ shuffle_per_player: false });
+    const swapping = await sessionAs(tomId);
+    await swapping.query('select public.swap_cells($1, 0, 0, 0, 1)', [gameId]);
+    const starting = await sessionAs(tomId);
+    const started = finish(starting, 'select public.start_game($1)', [gameId]);
+    // Vor der Korrektur wartete der Start nicht auf den Tausch; deshalb genügt auch, dass er schon fertig ist.
+    await Promise.race([started, untilWaiting(starting)]);
+    expect(await finish(swapping, 'select 1')).toBeNull();
+    expect(await started).toBeNull();
+    const anna1 = await textsInOrder(gameId, await boardOf(gameId, annaId));
+    expect(anna1.slice(0, 2)).toEqual(['Aufgabe 2', 'Aufgabe 1']);
+    await addPlayer(gameId, carlaId);
+    expect(await textsInOrder(gameId, await boardOf(gameId, carlaId))).toEqual(anna1);
+  });
+
+  it('Gegenprobe: Leert Tom ein Feld kurz vor dem Start, startet das Spiel nicht, und es fehlt nichts', async () => {
+    const gameId = await readyGame();
+    const clearing = await sessionAs(tomId);
+    await clearing.query('delete from public.tasks where id = $1', [await taskId(gameId, 'Aufgabe 7')]);
+    const starting = await sessionAs(tomId);
+    const started = finish(starting, 'select public.start_game($1)', [gameId]);
+    await untilWaiting(starting);
+    expect(await finish(clearing, 'select 1')).toBeNull();
+    expect(await started).toBe('cells_missing');
+    expect(await startedAt(gameId)).toBeNull();
+  });
+
+  it('Gegenprobe: Ein Konto lässt sich auch mit laufendem Spiel löschen, samt Spiel und Aufgaben', async () => {
+    const { client: hans, id: hansId } = await account('Hans');
+    const gameId = await createGameFor(hansId);
+    await addTasks(gameId, fullBoard(5));
+    await addPlayer(gameId, annaId);
+    expect((await start(hans, gameId)).error).toBeNull();
+    expect(await boardOf(gameId, annaId)).toHaveLength(25);
+    expect((await adminClient().auth.admin.deleteUser(hansId)).error).toBeNull();
+    expect((await adminClient().from('tasks').select('id').eq('game_id', gameId)).data).toEqual([]);
+    expect(await boardOf(gameId, annaId)).toEqual([]);
+  });
+
+  it('Carla tritt bei, während Tom startet: sie bekommt genau ein volles Brett', async () => {
+    const gameId = await readyGame();
+    const { data } = await adminClient().from('game_invites').select('code').eq('game_id', gameId).single();
+    const starting = await startHalfway(gameId);
+    const joining = await sessionAs(carlaId);
+    const joined = finish(joining, 'select public.join_game($1)', [(data as { code: string }).code]);
+    await untilWaiting(joining);
+    expect(await finish(starting, 'select 1')).toBeNull();
+    expect(await joined).toBeNull();
+    expect(await boardOf(gameId, carlaId)).toHaveLength(25);
+  });
+
+  it('Tom startet, während Carla beitritt: sie bekommt genau ein volles Brett', async () => {
+    const gameId = await readyGame();
+    const { data } = await adminClient().from('game_invites').select('code').eq('game_id', gameId).single();
+    const joining = await sessionAs(carlaId);
+    await joining.query('select public.join_game($1)', [(data as { code: string }).code]);
+    const starting = await sessionAs(tomId);
+    const started = finish(starting, 'select public.start_game($1)', [gameId]);
+    await untilWaiting(starting);
+    expect(await finish(joining, 'select 1')).toBeNull();
+    expect(await started).toBeNull();
+    expect(await boardOf(gameId, carlaId)).toHaveLength(25);
+  });
+});
+
 describe('abhaken (verboten)', () => {
   it('V15 vor dem Start lässt sich nichts abhaken', async () => {
     const gameId = await readyGame();
@@ -422,12 +582,13 @@ describe('Rechte in der Datenbank selbst', () => {
       select p.proname as name, has_function_privilege('authenticated', p.oid, 'execute')
         or has_function_privilege('anon', p.oid, 'execute') as allowed
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.proname in ('deal_board', 'deal_boards_on_start', 'deal_board_on_join')
+      where n.nspname = 'public' and p.proname in ('deal_board', 'deal_boards_on_start', 'deal_board_on_join', 'own_open_cell')
       order by p.proname`);
     expect(rows).toEqual([
       { name: 'deal_board', allowed: false },
       { name: 'deal_board_on_join', allowed: false },
       { name: 'deal_boards_on_start', allowed: false },
+      { name: 'own_open_cell', allowed: false },
     ]);
   });
 });
