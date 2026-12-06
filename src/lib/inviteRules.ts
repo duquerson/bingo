@@ -2,7 +2,10 @@
 // selbst prüft (gültiger Code, Spielende, höchstens 30 Mitspieler, Durchprobieren), steht in
 // supabase/migrations/20261205170000_invites.sql.
 
-/** Wortlaut der Meldungen (Issue #36, „Beispiel“); `tooManyAttempts` und `linkCopied` sind im Pull Request dazugekommen. */
+/**
+ * Wortlaut der Meldungen (Issue #36, „Beispiel“); `tooManyAttempts` und `linkCopied` sind im Pull Request dazugekommen,
+ * `removed` mit Issue #37.
+ */
 export const INVITE_MESSAGES = {
   invalid: 'Diese Einladung gilt nicht mehr. Frag nach einer neuen.',
   ended: 'Dieses Spiel ist schon vorbei.',
@@ -11,6 +14,8 @@ export const INVITE_MESSAGES = {
   // Nach 10 falschen Codes in 15 Minuten (Sperre gegen Durchprobieren, siehe Migration).
   tooManyAttempts: 'Zu viele falsche Codes. Versuch es in 15 Minuten noch einmal.',
   linkCopied: 'Link kopiert.',
+  // Für Entfernte, solange der Ersteller sie nicht wieder zulässt (Issue #37, V7).
+  removed: 'Du wurdest aus diesem Spiel entfernt.',
 } as const;
 
 /** Zeichen eines Codes: Großbuchstaben und Ziffern ohne 0/O und 1/I. */

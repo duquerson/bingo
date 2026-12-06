@@ -32,6 +32,8 @@ function refusal(status: string): string {
       return INVITE_MESSAGES.full;
     case 'too_many_attempts':
       return INVITE_MESSAGES.tooManyAttempts;
+    case 'removed':
+      return INVITE_MESSAGES.removed;
     default:
       return MESSAGES.failed;
   }
