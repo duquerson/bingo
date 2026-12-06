@@ -24,7 +24,8 @@ function usePlayerActions(gameId: string, initialPlayers: ListedPlayer[], onLeft
   // Ein zweiter Tipp kommt an, bevor der Knopf gesperrt ist; die Sperre greift sofort.
   const inFlight = useRef(false);
 
-  async function act(action: () => Promise<string | null>, onSuccess: () => void) {
+  /** Führt eine Änderung aus; `action` liefert die Meldung oder `null`, dann folgt `onSuccess`. */
+  async function act(action: () => Promise<string | null>, onSuccess: () => void = () => undefined) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
@@ -45,10 +46,13 @@ function usePlayerActions(gameId: string, initialPlayers: ListedPlayer[], onLeft
     busy,
     remove(player: ListedPlayer) {
       if (!window.confirm(confirmRemoveText(player.name))) return;
-      void act(
-        () => removePlayer(gameId, player.userId),
-        () => setPlayers((current) => [...without(player)(current), { ...player, removed: true }]),
-      );
+      void act(async () => {
+        const { error, alreadyGone } = await removePlayer(gameId, player.userId);
+        // Schon selbst ausgetreten: nur aus der Liste nehmen, nicht unter „Entfernt“ (Prüfung, B2).
+        if (alreadyGone) setPlayers(without(player));
+        else if (!error) setPlayers((current) => [...without(player)(current), { ...player, removed: true }]);
+        return error;
+      });
     },
     readmit(player: ListedPlayer) {
       void act(() => readmitPlayer(gameId, player.userId), () => setPlayers(without(player)));

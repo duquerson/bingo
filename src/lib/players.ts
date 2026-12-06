@@ -30,23 +30,40 @@ export async function loadPlayers(gameId: string): Promise<{ players: ListedPlay
   return { players: rows.map((row) => ({ userId: row.user_id, name: row.display_name ?? '–', removed: row.removed })), error };
 }
 
+/** Ablehnungen der Datenbank, die die App selbst behandelt, statt „hat nicht geklappt“ zu zeigen. */
+const KNOWN_REFUSALS = ['game_ended', 'not_a_player'];
+
 /**
- * Führt eine Änderung aus; liefert `null` oder die Meldung. Ist das Spiel inzwischen vorbei (etwa nach Mitternacht
- * auf einer noch offenen Seite), sagt die Meldung das statt „hat nicht geklappt“.
+ * Führt eine Änderung aus; liefert die Meldung (oder `null`) und, falls die Datenbank aus einem bekannten Grund
+ * abgelehnt hat, diesen Grund. Ist das Spiel inzwischen vorbei (etwa nach Mitternacht auf einer noch offenen Seite),
+ * sagt die Meldung das.
  */
-async function change(call: () => PromiseLike<{ data: unknown; error: unknown }>): Promise<ActionResult> {
+async function attempt(
+  call: () => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<{ error: ActionResult; refusal: string | null }> {
   const { data, error } = await run(async () => {
     const result = await call();
-    const ended = (result.error as { message?: unknown } | null)?.message === 'game_ended';
-    return ended ? { data: 'game_ended', error: null } : result;
+    const message = (result.error as { message?: unknown } | null)?.message;
+    return typeof message === 'string' && KNOWN_REFUSALS.includes(message) ? { data: { refusal: message }, error: null } : result;
   });
-  if (error) return error;
-  return data === 'game_ended' ? INVITE_MESSAGES.ended : null;
+  if (error) return { error, refusal: null };
+  const refusal = (data as { refusal?: string } | null)?.refusal ?? null;
+  return { error: refusal === 'game_ended' ? INVITE_MESSAGES.ended : null, refusal };
 }
 
-/** Entfernt jemanden aus dem eigenen Spiel (M2); die Datenbank erlaubt es nur dem Ersteller und bis zum Spielende. */
-export function removePlayer(gameId: string, userId: string): Promise<ActionResult> {
-  return change(() => supabase.rpc('remove_player', { game: gameId, player: userId }));
+/** Wie `attempt`, nur die Meldung. */
+async function change(call: () => PromiseLike<{ data: unknown; error: unknown }>): Promise<ActionResult> {
+  return (await attempt(call)).error;
+}
+
+/**
+ * Entfernt jemanden aus dem eigenen Spiel (M2); die Datenbank erlaubt es nur dem Ersteller und bis zum Spielende.
+ * `alreadyGone`: Die Person war schon nicht mehr dabei, meist weil sie gerade selbst ausgetreten ist (Prüfung, B2);
+ * das ist kein Fehler, sie kommt dann nur nicht unter „Entfernt“.
+ */
+export async function removePlayer(gameId: string, userId: string): Promise<{ error: ActionResult; alreadyGone: boolean }> {
+  const { error, refusal } = await attempt(() => supabase.rpc('remove_player', { game: gameId, player: userId }));
+  return { error, alreadyGone: refusal === 'not_a_player' };
 }
 
 /** Lässt eine entfernte Person wieder zu; beitreten muss sie danach selbst (M4). */

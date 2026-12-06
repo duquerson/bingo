@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MESSAGES } from '../lib/auth';
 import { INVITE_MESSAGES, inviteLink, shareText } from '../lib/inviteRules';
+import { loadInviteCode } from '../lib/invites';
 import { PLAYER_MESSAGES, renewInvite } from '../lib/players';
 import { Eyebrow } from './Layout';
 
@@ -64,27 +65,36 @@ export function InviteCard({ gameId, code, title, onRenewed }: InviteCardProps) 
             {message}
           </p>
         )}
-        <RenewInvite gameId={gameId} onRenewed={onRenewed} />
+        <RenewInvite gameId={gameId} code={code} onRenewed={onRenewed} />
       </section>
     </>
   );
 }
 
-/** „Link erneuern“ mit Rückfrage und eigener Meldung, etwa ohne Netz (G5); bei Erfolg kommt der neue Code nach oben. */
-function RenewInvite({ gameId, onRenewed }: { gameId: string; onRenewed: (code: string) => void }) {
+/**
+ * „Link erneuern“ mit Rückfrage und eigener Meldung, etwa ohne Netz (G5); bei Erfolg kommt der neue Code nach oben.
+ * Scheitert die Antwort, lädt die Karte den Code noch einmal: Kam die Anfrage an und nur die Antwort ging verloren,
+ * gilt schon der neue Code, und der alte darf nicht mehr zum Teilen dastehen (Prüfung, B3). Während die Anfrage läuft,
+ * ist der Knopf gesperrt, damit ein zweiter Tipp nicht gleich wieder einen neuen Code macht.
+ */
+function RenewInvite({ gameId, code, onRenewed }: { gameId: string; code: string; onRenewed: (code: string) => void }) {
   const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   async function renew() {
     if (!window.confirm(PLAYER_MESSAGES.confirmRenew)) return;
     setMessage(null);
+    setBusy(true);
     const renewed = await renewInvite(gameId);
-    if (renewed.code) onRenewed(renewed.code);
+    const current = renewed.code ? renewed : await loadInviteCode(gameId);
+    setBusy(false);
+    if (current.code && current.code !== code) onRenewed(current.code);
     else setMessage(renewed.error ?? MESSAGES.failed);
   }
 
   return (
     <>
-      <button type="button" className="secondary" onClick={() => void renew()}>
+      <button type="button" className="secondary" disabled={busy} onClick={() => void renew()}>
         Link erneuern
       </button>
       {message && (
