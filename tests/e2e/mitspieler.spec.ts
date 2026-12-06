@@ -225,3 +225,37 @@ test.describe('ohne Netz', () => {
     expect(await playersOf(gameId)).toContain(annaId);
   });
 });
+
+test.describe('Befunde der unabhängigen Prüfung', () => {
+  test('B2 Anna ist schon ausgetreten, Tom tippt noch „Entfernen“: Anna verschwindet, keine Fehlermeldung', async ({ page }) => {
+    const { gameId, annaId } = await gameWithAnnaAndBen(page, 'Tom');
+    await openGame(page);
+    await adminClient().from('players').delete().eq('game_id', gameId).eq('user_id', annaId);
+    page.once('dialog', (dialog) => void dialog.accept());
+    await entry(page, 'Mitspieler', 'Anna').getByRole('button', { name: 'Entfernen' }).click();
+    await expect(entry(page, 'Mitspieler', 'Anna')).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Entfernt' })).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  test.describe(() => {
+    // Ohne Service Worker, weil Playwright sonst die Anfragen der Seite nicht abfangen kann (wie in einladen.spec.ts).
+    test.use({ serviceWorkers: 'block' });
+
+    test('B3 die Antwort auf „Link erneuern“ geht verloren: die Karte zeigt trotzdem den gültigen Code', async ({ page }) => {
+      const { gameId } = await gameWithAnnaAndBen(page, 'Tom');
+      const oldCode = await codeOf(gameId);
+      await openGame(page);
+      // Die Anfrage kommt bei der Datenbank an, die Antwort aber nicht beim Gerät (Funkloch).
+      await page.route(/\/rest\/v1\/rpc\/renew_invite/, async (route) => {
+        await route.fetch();
+        await route.abort('internetdisconnected');
+      });
+      page.once('dialog', (dialog) => void dialog.accept());
+      await page.getByRole('button', { name: 'Link erneuern' }).click();
+      await expect.poll(() => codeOf(gameId)).not.toBe(oldCode);
+      await expect(page.getByText(`Code für die App: ${await codeOf(gameId)}`)).toBeVisible();
+      await expect(page.getByText(`Code für die App: ${oldCode}`)).toHaveCount(0);
+    });
+  });
+});

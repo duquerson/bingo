@@ -269,6 +269,29 @@ describe('Grenzfälle', () => {
     }
   });
 
+  it('Prüfung B1: wer genau beim Erneuern mit dem alten Code beitritt, kommt nicht hinein (V10)', async () => {
+    const gameId = await gameWithAnnaAndBen();
+    const oldCode = await codeOf(gameId);
+    const guest = await account('Gast');
+    // Das Erneuern läuft gerade: Spiel gesperrt, neuer Code geschrieben, aber noch nicht gespeichert. Genau dann kommt
+    // der Beitritt mit dem alten Code an und wartet auf die Sperre. Direkt über Postgres, damit der Zeitpunkt feststeht.
+    const renewing = new pg.Client({ connectionString: localSupabase().DB_URL });
+    await renewing.connect();
+    try {
+      await renewing.query('begin');
+      await renewing.query('select 1 from public.games where id = $1 for update', [gameId]);
+      await renewing.query('update public.game_invites set code = public.new_invite_code() where game_id = $1', [gameId]);
+      // `then` schickt die Anfrage sofort ab; ohne liefe sie erst beim `await` unten los.
+      const joining = guest.client.rpc('join_game', { invite_code: oldCode }).then((result) => result);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await renewing.query('commit');
+      expect((await joining).data).toEqual({ status: 'invalid' });
+    } finally {
+      await renewing.end();
+    }
+    expect(await playersOf(gameId)).not.toContain(guest.id);
+  });
+
   it('zweimal entfernen (z. B. Doppeltipp oder zwei Geräte) gilt als einmal', async () => {
     const gameId = await gameWithAnnaAndBen();
     const results = await Promise.all([
