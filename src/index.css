@@ -638,6 +638,23 @@ button.danger.leave {
   line-height: 1;
 }
 
+/* Platz für den Haken, damit er bei kleinen Feldern (6×6, 7×7) den Text nicht verdeckt. */
+.board .cell.done {
+  padding-top: 0.7rem;
+}
+
+.board[data-size='6'] .cell-check,
+.board[data-size='7'] .cell-check {
+  top: 0.05rem;
+  left: 0.15rem;
+  font-size: 0.6rem;
+}
+
+.board[data-size='6'] .cell.done,
+.board[data-size='7'] .cell.done {
+  padding-top: 0.55rem;
+}
+
 /* „8 von 25 erledigt“ über dem Brett. */
 .board-count {
   margin: 0 0 var(--space-s);
