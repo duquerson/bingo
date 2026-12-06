@@ -13,28 +13,32 @@ import {
   type Cell,
   type Task,
 } from '../lib/boardRules';
-import { gameStatus, tasksNeeded, type Game } from '../lib/gameRules';
+import { tasksNeeded, type Game } from '../lib/gameRules';
 import { loadCreatorName, loadTasks, placeTask, swapCells } from '../lib/tasks';
 import { CellDialog, type DialogMode } from './CellDialog';
 import { Eyebrow } from './Layout';
+import { OwnBoard, type PlayState } from './PlaySection';
 import { ProofIcons } from './ProofIcons';
+import { StartGame } from './StartGame';
 
 type Props = {
   game: Game;
-  /** Aufgaben, wie sie zusammen mit dem Spiel geladen wurden. */
-  initialTasks: Task[];
+  /** Aufgaben und eigenes Brett, wie sie zusammen mit dem Spiel geladen wurden; das Brett gibt es erst nach dem Start. */
+  initial: PlayState;
   userId: string;
   /** Größe und Freifeld wie gerade eingestellt, auch wenn das Speichern noch läuft; so passt das Brett sofort. */
   size: number;
   freeCell: boolean;
+  /** Nach „Spiel starten“ lädt die Spielseite neu (#6). */
+  onStarted: () => void;
 };
 
-/** Was die angemeldete Person mit dem Brett tun darf; die Datenbank prüft dasselbe noch einmal selbst. */
+/**
+ * Was die angemeldete Person vor dem Start mit dem Brett tun darf: der Ersteller füllt, alle anderen lesen. Nach dem
+ * Start korrigiert der Ersteller von der Karte seines Bretts aus (#6). Die Datenbank prüft dasselbe noch einmal selbst.
+ */
 function modeOf(game: Game, userId: string): DialogMode {
-  if (game.creatorId !== userId) return 'read';
-  const status = gameStatus(game, new Date());
-  if (status === 'preparation') return 'fill';
-  return status === 'running' ? 'correct' : 'read';
+  return game.creatorId === userId ? 'fill' : 'read';
 }
 
 /**
@@ -69,9 +73,10 @@ type Board = { tasks: Task[]; setTasks: (change: (tasks: Task[]) => Task[]) => v
 
 /**
  * Welches Feld gerade im Fenster offen ist; „Speichern und weiter“ öffnet das nächste (B1). Nach dem Start lassen sich
- * nur gefüllte Felder korrigieren, deshalb springt es dann zum nächsten gefüllten.
+ * nur gefüllte Felder korrigieren, deshalb springt es dann zum nächsten gefüllten. Nach dem Start (#6) bekommt es die
+ * Aufgaben so, wie sie auf dem eigenen Brett liegen.
  */
-function useOpenCell({ tasks, setTasks, size, freeCell }: Board, onlyFilled: boolean) {
+export function useOpenCell({ tasks, setTasks, size, freeCell }: Board, onlyFilled: boolean) {
   const [open, setOpen] = useState<Cell | null>(null);
 
   function following(cell: Cell): Cell | null {
@@ -110,12 +115,18 @@ function useSwap(gameId: string, onDone: (error: string | null) => void) {
 }
 
 /**
- * Das Brett eines Spiels (Issue #33): Der Ersteller füllt die Felder, tauscht sie und holt Aufgaben zurück, die nach
- * dem Verkleinern keinen Platz mehr haben; Mitspieler sehen es nur lesend, vor dem Start nur bei eingeschaltetem
- * Schalter.
+ * Das Brett eines Spiels: vor dem Start füllt es der Ersteller (Issue #33) und startet das Spiel; Mitspieler sehen es
+ * dann nur lesend und nur bei eingeschaltetem Schalter. Nach dem Start hat jeder sein eigenes Brett (#6).
  */
-export function BoardSection({ game, initialTasks, userId, size, freeCell }: Props) {
-  const { tasks, setTasks, error, setError, reload } = useTasks(game, initialTasks);
+export function BoardSection(props: Props) {
+  if (props.game.startedAt !== null)
+    return <OwnBoard game={props.game} userId={props.userId} initial={props.initial} />;
+  return <PreparationBoard {...props} />;
+}
+
+/** Das Brett vor dem Start (Issue #33): füllen, tauschen, zurückholen, starten (#6); Mitspieler nur lesend. */
+function PreparationBoard({ game, initial, userId, size, freeCell, onStarted }: Props) {
+  const { tasks, setTasks, error, setError, reload } = useTasks(game, initial.tasks);
   const mode = modeOf(game, userId);
   const { open, setOpen, saved, cleared } = useOpenCell({ tasks, setTasks, size, freeCell }, mode !== 'fill');
   const swap = useSwap(game.id, (failed) => {
@@ -149,6 +160,7 @@ export function BoardSection({ game, initialTasks, userId, size, freeCell }: Pro
           onCancelSwap={swap.cancel}
           onError={setError}
           onPlaced={reload}
+          onStarted={onStarted}
         />
       )}
       {error && <BoardError text={error} />}
@@ -229,7 +241,14 @@ function BoardGrid({ tasks, size, freeCell, mode, swapFrom, onTap }: GridProps) 
   );
 }
 
-type CellProps = { cell: Cell; size: number; task: Task | undefined; disabled: boolean; picked: boolean; onTap: () => void };
+type CellProps = {
+  cell: Cell;
+  size: number;
+  task: Task | undefined;
+  disabled: boolean;
+  picked: boolean;
+  onTap: () => void;
+};
 
 /** Ein Feld: Aufgabe (bei 6×6 und 7×7 das Stichwort) und in der Ecke die Zeichen für den Nachweis. */
 function BoardCell({ cell, size, task, disabled, picked, onTap }: CellProps) {
@@ -260,10 +279,14 @@ type FillProps = {
   onCancelSwap: () => void;
   onError: (error: string | null) => void;
   onPlaced: () => void;
+  onStarted: () => void;
 };
 
-/** Für den Ersteller vor dem Start: wie viel noch fehlt, der Hinweis beim Tauschen und „Nicht mehr auf dem Brett“. */
-function FillStatus({ game, tasks, size, freeCell, swapping, onCancelSwap, onError, onPlaced }: FillProps) {
+/**
+ * Für den Ersteller vor dem Start: wie viel noch fehlt oder, wenn nichts mehr fehlt, „Spiel starten“ (#6); der Hinweis
+ * beim Tauschen und „Nicht mehr auf dem Brett“.
+ */
+function FillStatus({ game, tasks, size, freeCell, swapping, onCancelSwap, onError, onPlaced, onStarted }: FillProps) {
   const missing = missingLabel(missingCount(tasks, size, freeCell));
   const parked = offBoardTasks(tasks, size, freeCell);
   const empty = firstEmptyCell(tasks, size, freeCell);
@@ -286,7 +309,7 @@ function FillStatus({ game, tasks, size, freeCell, swapping, onCancelSwap, onErr
       ) : (
         <div className="board-status">
           <p>Nötig sind {tasksNeeded(size, freeCell)} Aufgaben.</p>
-          {missing && <p>{missing}</p>}
+          {missing ? <p>{missing}</p> : <StartGame game={game} parkedCount={parked.length} onStarted={onStarted} />}
         </div>
       )}
       {parked.length > 0 && (

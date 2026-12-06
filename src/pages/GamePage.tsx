@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Task } from '../lib/boardRules';
+import { loadBoard } from '../lib/boards';
 import { deleteGame, loadGame, updateGame } from '../lib/games';
 import {
   GAME_MESSAGES,
@@ -13,11 +14,13 @@ import {
 } from '../lib/gameRules';
 import { loadInviteCode } from '../lib/invites';
 import { loadPlayers, type ListedPlayer } from '../lib/players';
+import type { BoardCell } from '../lib/playRules';
 import { loadTasks } from '../lib/tasks';
 import { BoardSection } from './BoardSection';
 import { GameSettingsFields, type FieldMessage } from './GameSettingsFields';
 import { InviteCard } from './InviteCard';
 import { Eyebrow, WorkScreen } from './Layout';
+import { OtherBoardScreen } from './PlaySection';
 import { PlayersSection } from './PlayersSection';
 
 type Props = { gameId: string; userId: string; onBack: () => void; onDeleted: () => void };
@@ -107,8 +110,8 @@ function pick(game: Game, change: Partial<GameSettings>): Partial<GameSettings> 
   return Object.fromEntries(Object.keys(change).map((key) => [key, game[key as keyof GameSettings]]));
 }
 
-/** Was die Spielseite zusammen mit dem Spiel lädt. */
-type Loaded = { tasks: Task[]; inviteCode: string | null; players: ListedPlayer[] };
+/** Was die Spielseite zusammen mit dem Spiel lädt; das eigene Brett gibt es erst nach dem Start (#6). */
+type Loaded = { tasks: Task[]; cells: BoardCell[]; inviteCode: string | null; players: ListedPlayer[] };
 
 type SectionsProps = {
   game: Game;
@@ -119,17 +122,36 @@ type SectionsProps = {
   ended: boolean;
   onInviteRenewed: (code: string) => void;
   onLeft: () => void;
+  onStarted: () => void;
+  onShowBoard: (player: ListedPlayer) => void;
 };
 
 /** Einladen (nur Ersteller), Brett und Mitspieler eines Spiels, über den Einstellungen. */
-function GameSections({ game, loaded, userId, draft, ended, onInviteRenewed, onLeft }: SectionsProps) {
+function GameSections({
+  game,
+  loaded,
+  userId,
+  draft,
+  ended,
+  onInviteRenewed,
+  onLeft,
+  onStarted,
+  onShowBoard,
+}: SectionsProps) {
   return (
     <>
       {/* Einladen nur der Ersteller und nur, solange man noch beitreten kann (Issue #36). */}
       {loaded.inviteCode && !ended && (
         <InviteCard gameId={game.id} code={loaded.inviteCode} title={game.title} onRenewed={onInviteRenewed} />
       )}
-      <BoardSection game={game} initialTasks={loaded.tasks} userId={userId} size={draft.size} freeCell={draft.freeCell} />
+      <BoardSection
+        game={game}
+        initial={{ tasks: loaded.tasks, cells: loaded.cells }}
+        userId={userId}
+        size={draft.size}
+        freeCell={draft.freeCell}
+        onStarted={onStarted}
+      />
       <PlayersSection
         gameId={game.id}
         initialPlayers={loaded.players}
@@ -137,6 +159,8 @@ function GameSections({ game, loaded, userId, draft, ended, onInviteRenewed, onL
         creatorId={game.creatorId}
         ended={ended}
         onLeft={onLeft}
+        // Bretter der anderen gibt es erst nach dem Start (S7).
+        onShowBoard={game.startedAt !== null ? onShowBoard : null}
       />
     </>
   );
@@ -147,13 +171,15 @@ type CardProps = Omit<Props, 'gameId'> & {
   loaded: Loaded;
   onSaved: (game: Game) => void;
   onInviteRenewed: (code: string) => void;
+  onStarted: () => void;
 };
 
 /**
  * Brett, Mitspieler und Einstellungen eines geladenen Spiels; nur der Ersteller ändert, Mitspieler sehen die
  * Einstellungen gesperrt (Szenario V1) und das Brett nur lesend (#33).
  */
-function GameSettingsCard({ game, loaded, userId, onSaved, onInviteRenewed, onBack, onDeleted }: CardProps) {
+function GameSettingsCard(props: CardProps & { onShowBoard: (player: ListedPlayer) => void }) {
+  const { game, loaded, userId, onSaved, onInviteRenewed, onStarted, onShowBoard, onBack, onDeleted } = props;
   const now = new Date();
   const editable = editableParts(game, userId, now);
   const ended = gameStatus(game, now) === 'ended';
@@ -185,6 +211,8 @@ function GameSettingsCard({ game, loaded, userId, onSaved, onInviteRenewed, onBa
         ended={ended}
         onInviteRenewed={onInviteRenewed}
         onLeft={onDeleted}
+        onStarted={onStarted}
+        onShowBoard={onShowBoard}
       />
       <Eyebrow>Einstellungen</Eyebrow>
       <form
@@ -215,46 +243,68 @@ function GameSettingsCard({ game, loaded, userId, onSaved, onInviteRenewed, onBa
   );
 }
 
+/** Die Spielseite und, darüber, „Brett von Ben“ (S7); die Spielseite bleibt darunter erhalten, samt Brett und Eingaben. */
+function GameScreen(props: CardProps) {
+  const [viewing, setViewing] = useState<ListedPlayer | null>(null);
+  return (
+    <>
+      {viewing && (
+        <OtherBoardScreen game={props.game} userId={props.userId} player={viewing} onBack={() => setViewing(null)} />
+      )}
+      <div hidden={viewing !== null}>
+        <GameSettingsCard {...props} onShowBoard={setViewing} />
+      </div>
+    </>
+  );
+}
+
 /**
- * Ein Spiel (Issues #32, #33, #36, #37): laden, dann Brett, Mitspieler und Einstellungen; ohne Netz Meldung mit
+ * Ein Spiel (Issues #32, #33, #36, #37, #6): laden, dann Brett, Mitspieler und Einstellungen; ohne Netz Meldung mit
  * „Nochmal versuchen“.
  */
 export function GamePage({ gameId, ...props }: Props) {
   const [game, setGame] = useState<Game | null>(null);
-  const [loaded, setLoaded] = useState<Loaded>({ tasks: [], inviteCode: null, players: [] });
+  const [loaded, setLoaded] = useState<Loaded>({ tasks: [], cells: [], inviteCode: null, players: [] });
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    // Spiel, Aufgaben, Einladungscode und Mitspieler zusammen, damit die Seite erst erscheint, wenn alles da ist; sonst
-    // gäbe es ohne Netz mehrere Meldungen auf einmal. Den Code liefert die Datenbank nur dem Ersteller, sonst ist er leer.
-    void Promise.all([loadGame(gameId), loadTasks(gameId), loadInviteCode(gameId), loadPlayers(gameId)]).then(
-      ([result, tasks, invite, players]) => {
-        if (!active) return;
-        const failed = result.error ?? tasks.error ?? invite.error ?? players.error;
-        setGame(failed ? null : result.game);
-        setLoaded({ tasks: tasks.tasks, inviteCode: invite.code, players: players.players });
-        // Ein Spiel, das es nicht (mehr) gibt oder das man nicht sehen darf, führt zurück zu „Meine Spiele“.
-        if (!result.game && !failed) props.onBack();
-        setError(failed);
-      },
-    );
+    // Spiel, Aufgaben, eigenes Brett, Einladungscode und Mitspieler zusammen, damit die Seite erst erscheint, wenn alles
+    // da ist; sonst gäbe es ohne Netz mehrere Meldungen auf einmal. Den Code liefert die Datenbank nur dem Ersteller,
+    // das Brett erst nach dem Start (#6); sonst ist es leer.
+    void Promise.all([
+      loadGame(gameId),
+      loadTasks(gameId),
+      loadBoard(gameId, props.userId),
+      loadInviteCode(gameId),
+      loadPlayers(gameId),
+    ]).then(([result, tasks, board, invite, players]) => {
+      if (!active) return;
+      const failed = result.error ?? tasks.error ?? board.error ?? invite.error ?? players.error;
+      setGame(failed ? null : result.game);
+      setLoaded({ tasks: tasks.tasks, cells: board.cells, inviteCode: invite.code, players: players.players });
+      // Ein Spiel, das es nicht (mehr) gibt oder das man nicht sehen darf, führt zurück zu „Meine Spiele“.
+      if (!result.game && !failed) props.onBack();
+      setError(failed);
+    });
     return () => {
       active = false;
     };
-    // Nur bei einem anderen Spiel oder „Nochmal versuchen“ neu laden.
+    // Nur bei einem anderen Spiel, „Nochmal versuchen“ oder nach dem Start neu laden.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onBack ändert sich bei jedem Zeichnen, lädt aber nichts Neues
   }, [gameId, attempt]);
 
   if (game) {
     return (
-      <GameSettingsCard
-        key={game.id}
+      <GameScreen
+        // Nach dem Start neu aufbauen, damit das eigene Brett mit dem frisch geladenen Stand erscheint (#6).
+        key={`${game.id}-${game.startedAt ?? ''}`}
         game={game}
         loaded={loaded}
         onSaved={setGame}
         onInviteRenewed={(inviteCode) => setLoaded((current) => ({ ...current, inviteCode }))}
+        onStarted={() => setAttempt((count) => count + 1)}
         {...props}
       />
     );

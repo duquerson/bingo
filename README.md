@@ -6,7 +6,7 @@ Die App ist eine Web-App, die man auf dem iPhone als Symbol auf den Home-Bildsch
 
 ## Stand
 
-Vorklärung abgeschlossen (03.12.2026). Technisches Grundgerüst steht (#1): leere Startseite, lokale Datenbank, automatische Prüfungen. Betrieb eingerichtet (#21): App unter https://bingo.scpisteundprosecco.de, Vorschau je Pull Request (`docs/betrieb.md`). Mailversand über Resend mit Absender `bingo@scpisteundprosecco.de` (#22). Anmeldung mit Code oder Link per Mail und Anzeigename (#3). Erscheinungsbild im Vereinsstil, Name „Pisten-Bingo“ (#38). „Meine Spiele“, Spiel anlegen, ändern und löschen (#32). Brett füllen: Aufgaben, Stichwort und Nachweis je Feld (#33). Einladen und Beitreten per Link oder Code (#36). Ziel: fertig bis **19.02.2027**, Meilenstein „Skiurlaub 2027“ auf GitHub.
+Vorklärung abgeschlossen (03.12.2026). Technisches Grundgerüst steht (#1): leere Startseite, lokale Datenbank, automatische Prüfungen. Betrieb eingerichtet (#21): App unter https://bingo.scpisteundprosecco.de, Vorschau je Pull Request (`docs/betrieb.md`). Mailversand über Resend mit Absender `bingo@scpisteundprosecco.de` (#22). Anmeldung mit Code oder Link per Mail und Anzeigename (#3). Erscheinungsbild im Vereinsstil, Name „Pisten-Bingo“ (#38). „Meine Spiele“, Spiel anlegen, ändern und löschen (#32). Brett füllen: Aufgaben, Stichwort und Nachweis je Feld (#33). Einladen und Beitreten per Link oder Code (#36). Mitspieler verwalten (#37). Spiel starten und Felder ohne Nachweis abhaken (#6). Ziel: fertig bis **19.02.2027**, Meilenstein „Skiurlaub 2027“ auf GitHub.
 
 ## Wo was steht
 

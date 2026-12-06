@@ -40,7 +40,7 @@ Einzelheiten (Wortlaut, Grenzfälle) klärt `grill-me` je Issue; sie stehen dann
 | ID | Anforderung | Priorität |
 |---|---|---|
 | SPL-01 | Der Ersteller startet das Spiel und spielt selbst mit. | Muss |
-| SPL-02 | Jeder Mitspieler hat sein eigenes Brett und hakt Felder für sich ab, mit dem Nachweis, den das Feld verlangt. | Muss |
+| SPL-02 | Jeder Mitspieler hat sein eigenes Brett und hakt Felder für sich ab, mit dem Nachweis, den das Feld verlangt. Einen Haken ohne Nachweis kann man zurücknehmen, solange das Spiel läuft. Mitspieler sehen die Bretter der anderen, nur lesend. | Muss |
 | SPL-03 | Eine volle Reihe (waagerecht, senkrecht oder diagonal) ist ein Bingo. Wer zuerst ein Bingo hat, hat gewonnen; das sehen alle Mitspieler. Danach wird weitergespielt. | Muss |
 | SPL-04 | Eine Rangliste zeigt alle Mitspieler: zuerst nach Anzahl Bingos, bei Gleichstand nach Anzahl erledigter Felder, dann danach, wer den Stand früher erreicht hat. | Muss |
 | SPL-05 | Das Spiel endet am Enddatum oder wenn der Ersteller es beendet. Danach lässt sich nichts mehr abhaken, bestätigen oder hochladen, und die Rangliste ist endgültig. | Muss |
@@ -91,12 +91,16 @@ Einzelheiten (Wortlaut, Grenzfälle) klärt `grill-me` je Issue; sie stehen dann
 |---|---|---|
 | Spiel | Ein Bingo mit Brett, Mitspielern, Start und Ende. | `game` |
 | Brett | Die Felder eines Spiels in fester Größe. | `board` |
+| Eigenes Brett | Die Aufgaben eines Spiels in der Anordnung eines Mitspielers, mit seinen Haken; entsteht beim Start oder beim Beitritt danach. | `board_cells` |
 | Feld | Eine Zelle des Bretts mit einer Aufgabe. | `cell` |
 | Aufgabe | Der Text eines Felds, z. B. „Kopfstand mit Skiern“. | `task` |
 | Stichwort | Kurzform einer Aufgabe, die bei 6×6 und 7×7 auf dem Feld steht (SPL-06). | `keyword` |
 | Ersteller | Wer das Spiel angelegt hat; spielt mit. | `creator` |
 | Mitspieler | Jede Person im Spiel, der Ersteller eingeschlossen. | `player` |
 | Nachweis | Was ein Feld zum Abhaken verlangt: keiner, Foto, Video, Bestätigung. | `proof_type` |
+| Starten | Der Ersteller beendet die Vorbereitung; danach hat jeder sein eigenes Brett. | `start_game` |
+| Abhaken | Ein Feld auf dem eigenen Brett als erledigt markieren, mit Zeitpunkt (der Haken). | `check_cell`, `checked_at` |
+| Haken zurücknehmen | „Doch nicht erledigt“: Das Feld ist wieder offen. | `uncheck_cell` |
 | Beweis | Ein hochgeladenes Foto oder Video. | `evidence` |
 | Bestätigung | Ein anderer Mitspieler bestätigt, dass ein Feld erledigt ist. | `confirmation` |
 | Bingo | Eine volle Reihe, waagerecht, senkrecht oder diagonal. | `bingo` |

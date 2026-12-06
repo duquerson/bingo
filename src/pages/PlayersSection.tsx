@@ -1,5 +1,12 @@
 import { useRef, useState } from 'react';
-import { PLAYER_MESSAGES, confirmRemoveText, leaveGame, readmitPlayer, removePlayer, type ListedPlayer } from '../lib/players';
+import {
+  PLAYER_MESSAGES,
+  confirmRemoveText,
+  leaveGame,
+  readmitPlayer,
+  removePlayer,
+  type ListedPlayer,
+} from '../lib/players';
 import { Eyebrow } from './Layout';
 
 type Props = {
@@ -11,6 +18,8 @@ type Props = {
   /** Nach dem Spielende kann niemand mehr entfernt werden oder austreten (V12). */
   ended: boolean;
   onLeft: () => void;
+  /** Nach dem Start öffnet ein Tipp auf einen anderen Namen dessen Brett (#6, S7); davor `null`. */
+  onShowBoard: ((player: ListedPlayer) => void) | null;
 };
 
 /**
@@ -55,7 +64,10 @@ function usePlayerActions(gameId: string, initialPlayers: ListedPlayer[], onLeft
       });
     },
     readmit(player: ListedPlayer) {
-      void act(() => readmitPlayer(gameId, player.userId), () => setPlayers(without(player)));
+      void act(
+        () => readmitPlayer(gameId, player.userId),
+        () => setPlayers(without(player)),
+      );
     },
     leave() {
       if (!window.confirm(PLAYER_MESSAGES.confirmLeave)) return;
@@ -71,15 +83,23 @@ type ListProps = {
   action?: { text: string; spoken: (name: string) => string; allowed: (player: ListedPlayer) => boolean };
   busy: boolean;
   onAction: (player: ListedPlayer) => void;
+  /** Wessen Name sich antippen lässt, um sein Brett zu sehen (#6, S7); ohne nur Text. */
+  onName?: { allowed: (player: ListedPlayer) => boolean; open: (player: ListedPlayer) => void };
 };
 
 /** Eine Liste mit Namen und, wo erlaubt, einem Knopf je Person; vorgelesen z. B. „Ben entfernen“. */
-function PlayerList({ label, players, action, busy, onAction }: ListProps) {
+function PlayerList({ label, players, action, busy, onAction, onName }: ListProps) {
   return (
     <ul className="player-list" aria-label={label}>
       {players.map((player) => (
         <li key={player.userId}>
-          <span className="player-name">{player.name}</span>
+          {onName?.allowed(player) ? (
+            <button type="button" className="player-name player-board-link" onClick={() => onName.open(player)}>
+              {player.name}
+            </button>
+          ) : (
+            <span className="player-name">{player.name}</span>
+          )}
           {action?.allowed(player) && (
             <button
               type="button"
@@ -99,9 +119,10 @@ function PlayerList({ label, players, action, busy, onAction }: ListProps) {
 
 /**
  * Abschnitt „Mitspieler“ (Issue #37): Alle sehen die Anzeigenamen; der Ersteller entfernt mit Rückfrage und lässt unter
- * „Entfernt“ wieder zu, die übrigen treten mit Rückfrage aus. Nach dem Spielende nur noch die Namen.
+ * „Entfernt“ wieder zu, die übrigen treten mit Rückfrage aus. Nach dem Spielende nur noch die Namen. Nach dem Start
+ * öffnet ein Tipp auf einen anderen Namen dessen Brett (#6).
  */
-export function PlayersSection({ gameId, initialPlayers, userId, creatorId, ended, onLeft }: Props) {
+export function PlayersSection({ gameId, initialPlayers, userId, creatorId, ended, onLeft, onShowBoard }: Props) {
   const { players, message, busy, remove, readmit, leave } = usePlayerActions(gameId, initialPlayers, onLeft);
   const manage = userId === creatorId && !ended;
   const removed = players.filter((player) => player.removed);
@@ -111,7 +132,11 @@ export function PlayersSection({ gameId, initialPlayers, userId, creatorId, ende
     // Der Ersteller kann sich nicht selbst entfernen (V9).
     allowed: (player: ListedPlayer) => player.userId !== creatorId,
   };
-  const readmitAction = { text: 'Wieder zulassen', spoken: (name: string) => `${name} wieder zulassen`, allowed: () => true };
+  const readmitAction = {
+    text: 'Wieder zulassen',
+    spoken: (name: string) => `${name} wieder zulassen`,
+    allowed: () => true,
+  };
   return (
     <>
       <Eyebrow>Mitspieler</Eyebrow>
@@ -122,6 +147,7 @@ export function PlayersSection({ gameId, initialPlayers, userId, creatorId, ende
           action={manage ? removeAction : undefined}
           busy={busy}
           onAction={remove}
+          onName={onShowBoard ? { allowed: (player) => player.userId !== userId, open: onShowBoard } : undefined}
         />
         {removed.length > 0 && (
           <>
