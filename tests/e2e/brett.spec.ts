@@ -253,12 +253,15 @@ test.describe('erlaubt', () => {
 
   test('B8, V10 nach dem Start: nur Text und Stichwort änderbar, nicht leer', async ({ page }) => {
     const tomId = await signIn(page, 'Tom');
-    const gameId = await createGameFor(tomId, { size: 6 });
+    // Ohne eigene Anordnung bleibt die Aufgabe auf Feld 15 (Toms Brett nach dem Start, #6).
+    const gameId = await createGameFor(tomId, { size: 6, shuffle_per_player: false });
     await addTasks(gameId, [{ ...GLÜHWEIN, text: 'Gluhwein getrunken', keyword: 'Gluhwein' }]);
     await startGame(gameId);
     await openGame(page);
     await expect(page.getByText(/Felder? ohne Aufgabe/)).toHaveCount(0);
+    // Seit #6 öffnet ein Tipp die Karte des Felds; korrigiert wird von dort aus.
     await cell(page, 15).click();
+    await dialog(page, 15).getByRole('button', { name: 'Aufgabe korrigieren' }).click();
     const window = dialog(page, 15);
     for (const label of ['Keiner', 'Foto', 'Video', 'Bestätigung'] as const) {
       await expect(proof(window, label), label).toBeDisabled();
@@ -280,11 +283,12 @@ test.describe('erlaubt', () => {
   });
   test('nach dem Start springt „Speichern und weiter“ zum nächsten gefüllten Feld', async ({ page }) => {
     const tomId = await signIn(page, 'Tom');
-    const gameId = await createGameFor(tomId);
+    const gameId = await createGameFor(tomId, { shuffle_per_player: false });
     await addTasks(gameId, [LIFT, KOPFSTAND]);
     await startGame(gameId);
     await openGame(page);
     await cell(page, 1).click();
+    await dialog(page, 1).getByRole('button', { name: 'Aufgabe korrigieren' }).click();
     await dialog(page, 1).getByRole('button', { name: 'Speichern und weiter' }).click();
     await expect(dialog(page, 3).getByLabel('Aufgabe')).toHaveValue('Kopfstand mit Skiern');
   });

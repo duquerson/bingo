@@ -94,8 +94,8 @@ export async function latestMail(email: string, atLeast = 1) {
   throw new Error(`Keine Mail an ${email} angekommen`);
 }
 
-// --- Spiele (Issue #32). Starten (#6) und Beenden (#7) gibt es noch nicht; bis dahin setzen die
-// Tests diese Zustände direkt in der Datenbank, wie das Issue es vorsieht.
+// --- Spiele (Issue #32). Beenden (#7) gibt es noch nicht; die Tests setzen Start und Ende direkt in der Datenbank,
+// damit sie auch Spiele mit halb gefülltem Brett starten können, was `start_game` (#6) zu Recht ablehnt.
 
 /** Datum nach deutscher Zeit als `JJJJ-MM-TT`, `days` Tage von heute aus. */
 export function berlinDate(days = 0): string {
@@ -105,7 +105,10 @@ export function berlinDate(days = 0): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Startet ein Spiel, wie es #6 später tut. */
+/**
+ * Startet ein Spiel ohne die Prüfungen von „Spiel starten“ (#6). Die Bretter verteilt die Datenbank dabei selbst, wie
+ * beim echten Start; ohne eigene Anordnung bleibt jede Aufgabe auf ihrem Feld.
+ */
 export async function startGame(gameId: string): Promise<void> {
   const { error } = await adminClient().from('games').update({ started_at: new Date().toISOString() }).eq('id', gameId);
   if (error) throw error;

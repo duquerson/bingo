@@ -244,7 +244,7 @@ describe('nach dem Start', () => {
     expect((await gameInDatabase(id))?.title).toBe('Skiurlaub 2027');
   });
 
-  it('niemand startet ein Spiel selbst über die Datenbank (Starten kommt mit #6)', async () => {
+  it('niemand setzt den Start selbst über die Tabelle (Starten nur über „Spiel starten“, #6)', async () => {
     const id = await tomsGame();
     await tom.from('games').update({ started_at: new Date().toISOString() }).eq('id', id);
     expect((await gameInDatabase(id))?.started_at).toBeNull();
