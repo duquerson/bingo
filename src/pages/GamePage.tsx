@@ -259,6 +259,33 @@ function GameScreen(props: CardProps) {
 }
 
 /**
+ * Hat jemand das Spiel vor dem Start offen und kehrt in die App zurück, nachdem der Ersteller gestartet hat, lädt die
+ * Seite neu, damit das eigene Brett erscheint (unabhängige Prüfung zu #6, B-4). Nach dem Start halten Brett und
+ * Mitspielerliste ihren Stand selbst. Scheitert das Nachsehen ohne Netz, bleibt die Seite, wie sie ist; das nächste
+ * Zurückkehren sieht wieder nach. Eine Meldung gäbe es hier nur für etwas, das man gar nicht angetippt hat.
+ */
+function useStartWhileAway(gameId: string, game: Game | null, onStarted: () => void) {
+  const waiting = game !== null && game.startedAt === null;
+  useEffect(() => {
+    if (!waiting) return;
+    let active = true;
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      void loadGame(gameId).then(({ game: stored }) => {
+        if (active && stored?.startedAt) onStarted();
+      });
+    };
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', check);
+    };
+    // onStarted ändert sich bei jedem Zeichnen, tut aber immer dasselbe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sonst meldete sich der Baustein bei jedem Zeichnen neu an
+  }, [gameId, waiting]);
+}
+
+/**
  * Ein Spiel (Issues #32, #33, #36, #37, #6): laden, dann Brett, Mitspieler und Einstellungen; ohne Netz Meldung mit
  * „Nochmal versuchen“.
  */
@@ -294,6 +321,8 @@ export function GamePage({ gameId, ...props }: Props) {
     // Nur bei einem anderen Spiel, „Nochmal versuchen“ oder nach dem Start neu laden.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onBack ändert sich bei jedem Zeichnen, lädt aber nichts Neues
   }, [gameId, attempt]);
+
+  useStartWhileAway(gameId, game, () => setAttempt((count) => count + 1));
 
   if (game) {
     return (

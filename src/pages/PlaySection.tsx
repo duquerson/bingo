@@ -222,22 +222,35 @@ function PlayBoard({ game, ownerId, userId, state, setState }: BoardProps) {
   );
 }
 
+/**
+ * Neuladen eines Bretts ist gescheitert (etwa ohne Netz beim Zurückkehren in die App): Meldung mit „Nochmal
+ * versuchen“. Der zuletzt geladene Stand bleibt darüber stehen; ein gelungenes Neuladen nimmt die Meldung weg.
+ */
+function ReloadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <>
+      <p className="message" role="alert">
+        {message}
+      </p>
+      <button type="button" onClick={onRetry}>
+        Nochmal versuchen
+      </button>
+    </>
+  );
+}
+
 type OwnProps = { game: Game; userId: string; initial: PlayState };
 
 /** Das eigene Brett nach dem Start (Issue #6), auf der Spielseite an der Stelle des Bretts aus #33. */
 export function OwnBoard({ game, userId, initial }: OwnProps) {
-  const { state, setState, error } = usePlay(game.id, userId, initial);
+  const { state, setState, error, retry } = usePlay(game.id, userId, initial);
   return (
     <section aria-labelledby="board-title">
       <Eyebrow>
         <span id="board-title">Brett</span>
       </Eyebrow>
       {state && <PlayBoard game={game} ownerId={userId} userId={userId} state={state} setState={setState} />}
-      {error && (
-        <p className="message" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ReloadFailed message={error} onRetry={retry} />}
     </section>
   );
 }
@@ -256,16 +269,7 @@ export function OtherBoardScreen({ game, userId, player, onBack }: OtherProps) {
       <h1>Brett von {player.name}</h1>
       {state && <PlayBoard game={game} ownerId={player.userId} userId={userId} state={state} setState={setState} />}
       {!state && <div className="card" aria-busy={!error || undefined} />}
-      {error && (
-        <>
-          <p className="message" role="alert">
-            {error}
-          </p>
-          <button type="button" onClick={retry}>
-            Nochmal versuchen
-          </button>
-        </>
-      )}
+      {error && <ReloadFailed message={error} onRetry={retry} />}
     </WorkScreen>
   );
 }
